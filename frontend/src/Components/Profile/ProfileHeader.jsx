@@ -1,5 +1,4 @@
-import React from "react";
-import { Camera, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 export default function ProfileHeader({ profile, role }) {
   return (
@@ -9,14 +8,6 @@ export default function ProfileHeader({ profile, role }) {
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-100 text-3xl font-semibold text-green-700">
             {profile.name?.charAt(0)?.toUpperCase() || "U"}
           </div>
-
-          <button
-            type="button"
-            className="absolute bottom-0 right-0 rounded-full border-2 border-white bg-green-600 p-2 text-white"
-            aria-label="Change profile photo"
-          >
-            <Camera size={14} />
-          </button>
         </div>
 
         <div className="flex-1">

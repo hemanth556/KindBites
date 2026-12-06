@@ -1,5 +1,6 @@
 
 import { Routes, Route, Navigate } from "react-router-dom";
+import NotFound from "../Pages/NotFound";
 
 import NGOLayout from "../Layouts/NGOLayout";
 
@@ -8,6 +9,8 @@ import BrowseDonations from "../Pages/NGO/BrowseDonations";
 import MyRequests from "../Pages/NGO/MyRequests";
 import ReceivedDonations from "../Pages/NGO/ReceivedDonations";
 import Profile from "../Pages/Profile";
+import Pickup from "../Pages/NGO/Pickup";
+import DistributionHistory from "../Pages/Volunteer/DistributionHistory";
 
 export default function NGORoutes() {
   return (
@@ -24,6 +27,10 @@ export default function NGORoutes() {
         <Route path="requests" element={<MyRequests />} />
         <Route path="received" element={<ReceivedDonations />} />
         <Route path="profile" element={<Profile role="ngo" />} />
+        <Route path="pickup" element={<Pickup />} />
+        <Route path="history" element={<DistributionHistory />} />
+
+        <Route path="*" element={<NotFound />} />
 
       </Route>
     </Routes>

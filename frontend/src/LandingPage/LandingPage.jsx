@@ -208,7 +208,8 @@ export default function LandingPage() {
 
             <div className="relative overflow-hidden rounded-[2.5rem] border-8 border-white shadow-2xl">
               <img
-                src="https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1200"
+                src="https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1200&auto=format&q=75"
+                fetchPriority="high"
                 alt="Fresh vegetables and donated food"
                 className="h-[420px] w-full object-cover sm:h-[540px]"
               />
@@ -333,7 +334,9 @@ export default function LandingPage() {
 
           <div>
             <img
-              src="https://images.unsplash.com/photo-1593113598332-cd288d649433?w=1200"
+              src="https://images.unsplash.com/photo-1593113598332-cd288d649433?w=1000&auto=format&q=75"
+              loading="lazy"
+              decoding="async"
               alt="Volunteers distributing food"
               className="h-[460px] w-full rounded-[2rem] object-cover shadow-xl"
             />

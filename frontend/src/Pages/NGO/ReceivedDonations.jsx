@@ -1,5 +1,6 @@
+import { useReceivedDonationsQuery, usePickupDistributionHistoryQuery } from "../../features/donations/donationsApi";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   MapPin,
@@ -13,65 +14,15 @@ import {
   X,
   HandHeart,
   TrendingUp,
+  History,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  Loader2,
 } from "lucide-react";
 
-const initialDonations = [
-  {
-    id: 1,
-    food: "Veg Biryani",
-    donor: "AIT Hostel Mess",
-    servings: 40,
-    distributed: 40,
-    collectionDate: "16 Oct 2026",
-    collectionTime: "08:30 PM",
-    location: "Bangalore",
-    status: "DISTRIBUTED",
-  },
-  {
-    id: 2,
-    food: "Idli & Sambar",
-    donor: "City Restaurant",
-    servings: 30,
-    distributed: 15,
-    collectionDate: "16 Oct 2026",
-    collectionTime: "09:30 PM",
-    location: "Bangalore",
-    status: "PARTIALLY_DISTRIBUTED",
-  },
-  {
-    id: 3,
-    food: "Chapati & Curry",
-    donor: "Event Catering",
-    servings: 50,
-    distributed: 0,
-    collectionDate: "17 Oct 2026",
-    collectionTime: "12:30 PM",
-    location: "Mysore",
-    status: "NOT_DISTRIBUTED",
-  },
-  {
-    id: 4,
-    food: "Packed Lunch Boxes",
-    donor: "Food Corner",
-    servings: 20,
-    distributed: 20,
-    collectionDate: "18 Oct 2026",
-    collectionTime: "01:30 PM",
-    location: "Mysore",
-    status: "DISTRIBUTED",
-  },
-  {
-    id: 5,
-    food: "Poori & Masala",
-    donor: "Sri Krishna Hotel",
-    servings: 25,
-    distributed: 10,
-    collectionDate: "19 Oct 2026",
-    collectionTime: "11:30 AM",
-    location: "Bangalore",
-    status: "PARTIALLY_DISTRIBUTED",
-  },
-];
+import toast from "react-hot-toast";
+import donationService from "../../services/donationService";
 
 const statusConfig = {
   NOT_DISTRIBUTED: {
@@ -89,91 +40,188 @@ const statusConfig = {
 };
 
 const filters = [
-  "All",
-  "Not Distributed",
-  "Partially Distributed",
-  "Distributed",
+  { label: "All", value: "All" },
+  { label: "Not Distributed", value: "NOT_DISTRIBUTED" },
+  { label: "Partially Distributed", value: "PARTIALLY_DISTRIBUTED" },
+  { label: "Distributed", value: "DISTRIBUTED" },
 ];
 
-const filterStatus = {
-  "Not Distributed": "NOT_DISTRIBUTED",
-  "Partially Distributed": "PARTIALLY_DISTRIBUTED",
-  Distributed: "DISTRIBUTED",
+const formatDate = (value) => {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not available";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (value) => {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not available";
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
 export default function ReceivedDonations() {
-  const [donations, setDonations] = useState(initialDonations);
+  // Search, filters and sorting
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("newest");
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  // Loading and errors
+  const [saving, setSaving] = useState(false);
+
+  // Distribution modal
   const [selectedDonation, setSelectedDonation] = useState(null);
   const [distributedQuantity, setDistributedQuantity] = useState("");
+  const [peopleServed, setPeopleServed] = useState("");
+  const [distributionNotes, setDistributionNotes] = useState("");
 
-  const filteredDonations = useMemo(() => {
-    return donations.filter((donation) => {
-      const matchesSearch =
-        donation.food.toLowerCase().includes(search.toLowerCase()) ||
-        donation.donor.toLowerCase().includes(search.toLowerCase()) ||
-        donation.location.toLowerCase().includes(search.toLowerCase());
+  // History modal
+  const [historyDonation, setHistoryDonation] = useState(null);
 
-      const matchesFilter =
-        activeFilter === "All" ||
-        donation.status === filterStatus[activeFilter];
+  // Debounce search
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [donations, search, activeFilter]);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
-  const totalServings = donations.reduce(
-    (total, donation) => total + donation.servings,
-    0
-  );
+  const query = useReceivedDonationsQuery({
+    page,
+    limit,
+    sort: sortBy,
+    search: debouncedSearch || undefined,
+    status: activeFilter === "All" ? undefined : activeFilter,
+  });
+  const donations = query.currentData?.donations || [];
+  const pagination = query.currentData?.pagination || { currentPage: page, limit, totalRecords: 0, totalPages: 0 };
+  const summary = query.currentData?.summary || {
+    totalDonations: 0,
+    totalServings: 0,
+    totalDistributed: 0,
+    remainingServings: 0,
+    completedDonations: 0,
+  };
+  const loading = query.isFetching;
+  const error = query.error && (query.error.data?.message || "Unable to load received donations.");
+  const fetchReceivedDonations = query.refetch;
 
-  const totalDistributed = donations.reduce(
-    (total, donation) => total + donation.distributed,
-    0
-  );
+  const historyQuery = usePickupDistributionHistoryQuery(historyDonation?.pickupRequestId, { skip: !historyDonation });
+  const history = historyQuery.currentData?.history || [];
+  const historySummary = historyQuery.currentData;
+  const historyLoading = historyQuery.isFetching;
+  const historyError = historyQuery.error && (historyQuery.error.data?.message || "Unable to load distribution history.");
 
-  const completedDonations = donations.filter(
-    (donation) => donation.status === "DISTRIBUTED"
-  ).length;
+  // Open distribution modal
+  const openDistributionModal = (donation) => {
+    setSelectedDonation(donation);
+    setDistributedQuantity("");
+    setPeopleServed("");
+    setDistributionNotes("");
+  };
 
-  const updateDistribution = (e) => {
-    e.preventDefault();
-
-    if (!selectedDonation) return;
-
-    const quantity = Number(distributedQuantity);
-    const remaining =
-      selectedDonation.servings - selectedDonation.distributed;
-
-    if (
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > remaining
-    ) {
-      return;
-    }
-
-    setDonations((prev) =>
-      prev.map((donation) => {
-        if (donation.id !== selectedDonation.id) return donation;
-
-        const newDistributed = donation.distributed + quantity;
-
-        return {
-          ...donation,
-          distributed: newDistributed,
-          status:
-            newDistributed === donation.servings
-              ? "DISTRIBUTED"
-              : "PARTIALLY_DISTRIBUTED",
-        };
-      })
-    );
+  // Close distribution modal
+  const closeDistributionModal = () => {
+    if (saving) return;
 
     setSelectedDonation(null);
     setDistributedQuantity("");
+    setPeopleServed("");
+    setDistributionNotes("");
   };
+
+  // Update distribution
+  const updateDistribution = async (e) => {
+    e.preventDefault();
+
+    if (!selectedDonation || saving) return;
+
+    const quantity = Number(distributedQuantity);
+
+    const remaining =
+      Number(selectedDonation.servings) -
+      Number(selectedDonation.distributed);
+
+    if (
+      !Number.isInteger(quantity) ||
+      quantity <= 0 ||
+      quantity > remaining
+    ) {
+      toast.error("Enter a valid distribution quantity.");
+      return;
+    }
+
+    const parsedPeopleServed =
+      peopleServed.trim() === "" ? null : Number(peopleServed);
+
+    if (
+      parsedPeopleServed !== null &&
+      (!Number.isInteger(parsedPeopleServed) ||
+        parsedPeopleServed < 0)
+    ) {
+      toast.error("People served must be a non-negative whole number.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      await donationService.recordDistribution(
+        selectedDonation.pickupRequestId,
+        {
+          quantity,
+          peopleServed: parsedPeopleServed,
+          notes: distributionNotes.trim() || null,
+        }
+      );
+
+      setSelectedDonation(null);
+      setDistributedQuantity("");
+      setPeopleServed("");
+      setDistributionNotes("");
+
+      toast.success("Distribution recorded.");
+    } catch (err) {
+      console.error("Distribution update error:", err);
+
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to record distribution."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openDistributionHistory = setHistoryDonation;
+
+  const totalPages = pagination.totalPages || 0;
+
+  const overallProgress = summary.totalServings
+    ? Math.round(
+        (summary.totalDistributed / summary.totalServings) * 100
+      )
+    : 0;
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -192,74 +240,67 @@ export default function ReceivedDonations() {
       <section className="mb-7 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard
           title="Total Donations"
-          value={donations.length}
+          value={summary.totalDonations}
           icon={Package}
           color="bg-green-50 text-green-600"
         />
 
         <StatCard
           title="Total Servings"
-          value={totalServings}
+          value={summary.totalServings}
           icon={Utensils}
           color="bg-blue-50 text-blue-600"
         />
 
         <StatCard
           title="Servings Distributed"
-          value={totalDistributed}
+          value={summary.totalDistributed}
           icon={HandHeart}
           color="bg-purple-50 text-purple-600"
         />
 
         <StatCard
           title="Completed Donations"
-          value={completedDonations}
+          value={summary.completedDonations}
           icon={CheckCircle2}
           color="bg-amber-50 text-amber-600"
         />
       </section>
 
-      {/* Distribution Overview */}
+      {/* Overall Distribution Progress */}
       <section className="mb-7 rounded-2xl border border-gray-200 bg-white p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-bold text-gray-900">
               Overall Distribution Progress
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
-              Servings distributed from all collected donations
+              Servings distributed from all your collected donations
             </p>
           </div>
 
           <span className="text-lg font-bold text-green-700">
-            {totalServings
-              ? Math.round((totalDistributed / totalServings) * 100)
-              : 0}%
+            {overallProgress}%
           </span>
         </div>
 
         <div className="h-3 overflow-hidden rounded-full bg-gray-100">
           <div
             className="h-full rounded-full bg-green-600 transition-all"
-            style={{
-              width: `${
-                totalServings
-                  ? (totalDistributed / totalServings) * 100
-                  : 0
-              }%`,
-            }}
+            style={{ width: `${overallProgress}%` }}
           />
         </div>
 
         <div className="mt-3 flex justify-between text-xs text-gray-500">
-          <span>{totalDistributed} distributed</span>
-          <span>{totalServings - totalDistributed} remaining</span>
+          <span>{summary.totalDistributed} distributed</span>
+          <span>{summary.remainingServings} remaining</span>
         </div>
       </section>
 
-      {/* Search */}
-      <section className="mb-5">
-        <div className="relative max-w-md">
+      {/* Search and Sorting */}
+      <section className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-md">
           <Search
             size={19}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
@@ -273,34 +314,119 @@ export default function ReceivedDonations() {
             className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
           />
         </div>
+
+        <div className="flex items-center gap-2">
+          <ArrowUpDown
+            size={17}
+            className="shrink-0 text-gray-500"
+          />
+
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setPage(1);
+            }}
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700 outline-none focus:border-green-500 sm:w-auto"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="most_remaining">Most Remaining</option>
+            <option value="least_remaining">Least Remaining</option>
+          </select>
+        </div>
       </section>
 
-      {/* Filters */}
+      {/* Status Filters */}
       <section className="mb-6 flex gap-2 overflow-x-auto pb-2">
         {filters.map((filter) => (
           <button
-            key={filter}
+            key={filter.value}
             type="button"
-            onClick={() => setActiveFilter(filter)}
+            onClick={() => {
+              setActiveFilter(filter.value);
+              setPage(1);
+            }}
             className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-              activeFilter === filter
+              activeFilter === filter.value
                 ? "bg-green-600 text-white"
                 : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
             }`}
           >
-            {filter}
+            {filter.label}
           </button>
         ))}
       </section>
 
+      {/* Results Information */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-gray-500">
+          {loading
+            ? "Loading donations..."
+            : `Showing ${donations.length} of ${pagination.totalRecords} donations`}
+        </p>
+
+        <div className="flex items-center gap-2 text-sm text-gray-500">
+          <span>Rows per page</span>
+
+          <select
+            value={limit}
+            onChange={(e) => {
+              setLimit(Number(e.target.value));
+              setPage(1);
+            }}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 outline-none"
+          >
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+
+          <button
+            type="button"
+            onClick={fetchReceivedDonations}
+            className="ml-3 font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Donations List */}
       <section className="space-y-4">
-        {filteredDonations.length > 0 ? (
-          filteredDonations.map((donation) => {
-            const config = statusConfig[donation.status];
-            const remaining = donation.servings - donation.distributed;
-            const progress =
-              (donation.distributed / donation.servings) * 100;
+        {loading ? (
+          <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-16">
+            <Loader2
+              size={25}
+              className="animate-spin text-green-600"
+            />
+
+            <span className="ml-3 text-sm text-gray-500">
+              Loading received donations...
+            </span>
+          </div>
+        ) : !error && donations.length > 0 ? (
+          donations.map((donation) => {
+            const config =
+              statusConfig[donation.status] ||
+              statusConfig.NOT_DISTRIBUTED;
+
+            const remaining = Number(
+              donation.remaining ??
+                donation.servings - donation.distributed
+            );
+
+            const progress = donation.servings
+              ? (donation.distributed / donation.servings) * 100
+              : 0;
 
             return (
               <article
@@ -336,12 +462,12 @@ export default function ReceivedDonations() {
 
                       <InfoItem
                         icon={CalendarDays}
-                        label={donation.collectionDate}
+                        label={formatDate(donation.collectionDate)}
                       />
 
                       <InfoItem
                         icon={Clock3}
-                        label={donation.collectionTime}
+                        label={formatTime(donation.collectionDate)}
                       />
 
                       <InfoItem
@@ -381,15 +507,12 @@ export default function ReceivedDonations() {
                     </div>
                   </div>
 
-                  {/* Action */}
+                  {/* Actions */}
                   <div className="flex shrink-0 flex-col gap-2 lg:w-48">
                     {remaining > 0 ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedDonation(donation);
-                          setDistributedQuantity("");
-                        }}
+                        onClick={() => openDistributionModal(donation)}
                         className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
                       >
                         <TrendingUp size={17} />
@@ -401,31 +524,92 @@ export default function ReceivedDonations() {
                         Fully Distributed
                       </span>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => openDistributionHistory(donation)}
+                      className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                    >
+                      <History size={17} />
+                      View History
+                    </button>
                   </div>
                 </div>
               </article>
             );
           })
         ) : (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-16 text-center">
-            <Package size={40} className="mx-auto text-gray-300" />
+          !error && (
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-16 text-center">
+              <Package
+                size={40}
+                className="mx-auto text-gray-300"
+              />
 
-            <h3 className="mt-4 text-lg font-semibold text-gray-800">
-              No received donations found
-            </h3>
+              <h3 className="mt-4 text-lg font-semibold text-gray-800">
+                No received donations found
+              </h3>
 
-            <p className="mt-2 text-sm text-gray-500">
-              Your collected donations will appear here.
-            </p>
-          </div>
+              <p className="mt-2 text-sm text-gray-500">
+                Try changing your search or filters.
+              </p>
+
+              {(search || activeFilter !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setActiveFilter("All");
+                    setPage(1);
+                  }}
+                  className="mt-4 text-sm font-semibold text-green-700 hover:underline"
+                >
+                  Clear search and filters
+                </button>
+              )}
+            </div>
+          )
         )}
       </section>
+
+      {/* Pagination */}
+      {!loading && !error && pagination.totalRecords > 0 && (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">
+            Page {pagination.currentPage} of {totalPages}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft size={17} />
+              Previous
+            </button>
+
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() =>
+                setPage((prev) => Math.min(totalPages, prev + 1))
+              }
+              className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Update Distribution Modal */}
       {selectedDonation && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setSelectedDonation(null)}
+          onClick={closeDistributionModal}
         >
           <div
             className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
@@ -444,8 +628,9 @@ export default function ReceivedDonations() {
 
               <button
                 type="button"
-                onClick={() => setSelectedDonation(null)}
-                className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+                disabled={saving}
+                onClick={closeDistributionModal}
+                className="rounded-full p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
               >
                 <X size={20} />
               </button>
@@ -461,7 +646,10 @@ export default function ReceivedDonations() {
               </p>
 
               <div className="mt-3 flex justify-between text-sm">
-                <span className="text-gray-500">Remaining servings</span>
+                <span className="text-gray-500">
+                  Remaining servings
+                </span>
+
                 <span className="font-bold text-green-700">
                   {selectedDonation.servings -
                     selectedDonation.distributed}
@@ -470,6 +658,7 @@ export default function ReceivedDonations() {
             </div>
 
             <form onSubmit={updateDistribution}>
+              {/* Servings Distributed */}
               <label
                 htmlFor="distributedQuantity"
                 className="mb-2 block text-sm font-semibold text-gray-700"
@@ -481,6 +670,7 @@ export default function ReceivedDonations() {
                 id="distributedQuantity"
                 type="number"
                 min="1"
+                step="1"
                 max={
                   selectedDonation.servings -
                   selectedDonation.distributed
@@ -494,15 +684,57 @@ export default function ReceivedDonations() {
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
               />
 
-              <p className="mt-2 text-xs text-gray-400">
-                You can record distribution in multiple updates.
+              {/* People Served */}
+              <label
+                htmlFor="peopleServed"
+                className="mb-2 mt-4 block text-sm font-semibold text-gray-700"
+              >
+                Number of people served
+              </label>
+
+              <input
+                id="peopleServed"
+                type="number"
+                min="0"
+                step="1"
+                value={peopleServed}
+                onChange={(e) =>
+                  setPeopleServed(e.target.value)
+                }
+                placeholder="Enter number of people served"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+              />
+
+              <p className="mt-1 text-xs text-gray-400">
+                Optional. Enter the actual number of people who received food.
               </p>
+
+              {/* Notes */}
+              <label
+                htmlFor="distributionNotes"
+                className="mb-2 mt-4 block text-sm font-semibold text-gray-700"
+              >
+                Notes (optional)
+              </label>
+
+              <textarea
+                id="distributionNotes"
+                rows={3}
+                maxLength={500}
+                value={distributionNotes}
+                onChange={(e) =>
+                  setDistributionNotes(e.target.value)
+                }
+                placeholder="Add distribution details..."
+                className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+              />
 
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setSelectedDonation(null)}
-                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  disabled={saving}
+                  onClick={closeDistributionModal}
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -510,18 +742,149 @@ export default function ReceivedDonations() {
                 <button
                   type="submit"
                   disabled={
+                    saving ||
                     !distributedQuantity ||
+                    !Number.isInteger(Number(distributedQuantity)) ||
                     Number(distributedQuantity) < 1 ||
                     Number(distributedQuantity) >
                       selectedDonation.servings -
-                        selectedDonation.distributed
+                        selectedDonation.distributed ||
+                    (peopleServed.trim() !== "" &&
+                      (!Number.isInteger(Number(peopleServed)) ||
+                        Number(peopleServed) < 0))
                   }
                   className="rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Save Distribution
+                  {saving ? "Saving..." : "Save Distribution"}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Distribution History Modal */}
+      {historyDonation && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setHistoryDonation(null)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  Distribution History
+                </h2>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  {historyDonation.food}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setHistoryDonation(null)}
+                className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {historyLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2
+                  size={24}
+                  className="animate-spin text-green-600"
+                />
+
+                <span className="ml-3 text-sm text-gray-500">
+                  Loading history...
+                </span>
+              </div>
+            ) : historyError ? (
+              <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                {historyError}
+              </div>
+            ) : (
+              <>
+                {historySummary && (
+                  <div className="mb-5 grid grid-cols-3 gap-2 rounded-xl bg-green-50 p-4 text-center">
+                    <div>
+                      <p className="text-xs text-gray-500">Received</p>
+                      <p className="mt-1 font-bold text-gray-900">
+                        {historySummary.totalQuantity}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-500">Distributed</p>
+                      <p className="mt-1 font-bold text-green-700">
+                        {historySummary.distributedQuantity}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-500">Remaining</p>
+                      <p className="mt-1 font-bold text-gray-900">
+                        {historySummary.remainingQuantity}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {history.length > 0 ? (
+                  <div className="space-y-3">
+                    {history.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-gray-200 p-4"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-bold text-gray-900">
+                            {item.quantity} servings
+                          </span>
+
+                          <span className="text-xs text-gray-500">
+                            {formatDate(item.created_at)} ·{" "}
+                            {formatTime(item.created_at)}
+                          </span>
+                        </div>
+
+                        <p className="mt-2 text-sm text-gray-600">
+                          Recorded by: {item.recordedByName || "User"}
+                        </p>
+
+                        {item.people_served != null && (
+                          <p className="mt-2 text-sm text-gray-600">
+                            People served: {item.people_served}
+                          </p>
+                        )}
+
+                        {item.notes && (
+                          <p className="mt-2 text-sm text-gray-500">
+                            {item.notes}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-10 text-center">
+                    <History
+                      size={36}
+                      className="mx-auto text-gray-300"
+                    />
+
+                    <p className="mt-3 text-sm text-gray-500">
+                      No distribution records yet.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
@@ -537,6 +900,7 @@ function StatCard({ title, value, icon: Icon, color }) {
           <p className="text-xs font-medium text-gray-500 sm:text-sm">
             {title}
           </p>
+
           <h3 className="mt-2 text-2xl font-bold text-gray-900">
             {value}
           </h3>

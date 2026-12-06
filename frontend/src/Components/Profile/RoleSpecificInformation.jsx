@@ -1,23 +1,23 @@
-import React from "react";
+
 import { Building2, UserRound } from "lucide-react";
 
 const roleFields = {
-  donor: [
-    { name: "businessName", label: "Business / Restaurant Name" },
-    { name: "businessType", label: "Business Type" },
-    { name: "contactPerson", label: "Contact Person" },
-    { name: "pickupAddress", label: "Food Pickup Address" },
+  DONOR: [
+    { name: "business_name", label: "Business / Restaurant Name" },
+    { name: "business_type", label: "Business Type" },
+    { name: "contact_person", label: "Contact Person" },
   ],
-  ngo: [
-    { name: "organizationName", label: "NGO Name" },
-    { name: "registrationNumber", label: "Registration Number" },
-    { name: "representative", label: "Authorized Representative" },
-    { name: "organizationAddress", label: "Organization Address" },
+
+  NGO: [
+    { name: "organization_name", label: "NGO Name" },
+    { name: "registration_number", label: "Registration Number" },
+    { name: "representative_name", label: "Authorized Representative" },
   ],
-  volunteer: [
+
+  VOLUNTEER: [
     { name: "availability", label: "Availability" },
-    { name: "preferredLocation", label: "Preferred Service Location" },
-    { name: "emergencyContact", label: "Emergency Contact" },
+    { name: "preferred_location", label: "Preferred Service Location" },
+    { name: "emergency_contact", label: "Emergency Contact" },
   ],
 };
 
@@ -26,7 +26,8 @@ export default function RoleSpecificInformation({
   profile,
   onChange,
 }) {
-  const fields = roleFields[role] || [];
+  const normalizedRole = role?.toUpperCase();
+  const fields = roleFields[normalizedRole] || [];
 
   const handleChange = (e) => {
     onChange({
@@ -39,7 +40,7 @@ export default function RoleSpecificInformation({
     <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
         <div className="rounded-lg bg-green-50 p-2 text-green-600">
-          {role === "volunteer" ? (
+          {normalizedRole === "VOLUNTEER" ? (
             <UserRound size={20} />
           ) : (
             <Building2 size={20} />
@@ -48,22 +49,18 @@ export default function RoleSpecificInformation({
 
         <div>
           <h2 className="font-semibold capitalize text-gray-800">
-            {role} Information
+            {normalizedRole?.toLowerCase()} Information
           </h2>
+
           <p className="text-xs text-gray-500">
-            Manage your {role} account details
+            Manage your {normalizedRole?.toLowerCase()} account details
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {fields.map((field) => (
-          <div
-            key={field.name}
-            className={field.name.toLowerCase().includes("address")
-              ? "sm:col-span-2"
-              : ""}
-          >
+          <div key={field.name}>
             <label className="mb-2 block text-sm font-medium text-gray-700">
               {field.label}
             </label>

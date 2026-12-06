@@ -1,5 +1,6 @@
+import { useBrowseDonationsQuery } from "../../features/donations/donationsApi";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   MapPin,
@@ -11,130 +12,197 @@ import {
   Package,
   X,
   MessageSquare,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
-const donations = [
-  {
-    id: 1,
-    name: "Veg Biryani",
-    donor: "AIT Hostel Mess",
-    servings: 100,
-    pickupDate: "16 Oct 2026",
-    pickupTime: "08:00 PM",
-    location: "Bangalore",
-    type: "Cooked Food",
-    image:
-      "https://images.unsplash.com/photo-1563379091339-03246963d96c?w=600&q=85",
-  },
-  {
-    id: 2,
-    name: "Idli & Sambar",
-    donor: "City Restaurant",
-    servings: 80,
-    pickupDate: "16 Oct 2026",
-    pickupTime: "09:00 PM",
-    location: "Bangalore",
-    type: "Cooked Food",
-    image:
-      "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600&q=85",
-  },
-  {
-    id: 3,
-    name: "Chapati & Curry",
-    donor: "Event Catering",
-    servings: 120,
-    pickupDate: "17 Oct 2026",
-    pickupTime: "12:00 PM",
-    location: "Mysore",
-    type: "Cooked Food",
-    image:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600&q=85",
-  },
-  {
-    id: 4,
-    name: "Fresh Vegetables",
-    donor: "Green Market",
-    servings: 50,
-    pickupDate: "18 Oct 2026",
-    pickupTime: "10:00 AM",
-    location: "Bangalore",
-    type: "Raw Food",
-    image:
-      "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=85",
-  },
-  {
-    id: 5,
-    name: "Packed Lunch Boxes",
-    donor: "Food Corner",
-    servings: 60,
-    pickupDate: "18 Oct 2026",
-    pickupTime: "01:00 PM",
-    location: "Mysore",
-    type: "Packaged Food",
-    image:
-      "https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=85",
-  },
-  {
-    id: 6,
-    name: "Poori & Masala",
-    donor: "Sri Krishna Hotel",
-    servings: 90,
-    pickupDate: "19 Oct 2026",
-    pickupTime: "11:00 AM",
-    location: "Bangalore",
-    type: "Cooked Food",
-    image:
-      "https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?w=600&q=85",
-  },
-];
+import Loader from "../../Components/Common/Loader";
+import donationService from "../../services/donationService";
+import ViewDonationModal from "../../Components/Donors/Donations/ViewDonationModal";
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=85";
+
+const PAGE_LIMIT = 9;
+
+const formatDate = (date) => {
+  if (!date) return "Not specified";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not specified";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (date) => {
+  if (!date) return "Not specified";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not specified";
+  }
+
+  return parsedDate.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
 
 export default function BrowseDonations() {
+  // Donations
+
+  // Filters
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [foodType, setFoodType] = useState("All Food Types");
   const [location, setLocation] = useState("All Locations");
 
+  // Pagination
+  const [page, setPage] = useState(1);
+
+  // View donation modal
+  const [viewDonation, setViewDonation] = useState(null);
+
+  // Pickup request modal
   const [selectedDonation, setSelectedDonation] = useState(null);
-  const [requested, setRequested] = useState({});
   const [servings, setServings] = useState("");
   const [message, setMessage] = useState("");
 
-  const filteredDonations = useMemo(() => {
-    return donations.filter((donation) => {
-      const searchText = search.toLowerCase();
+  // Request submission
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
-      const matchesSearch =
-        donation.name.toLowerCase().includes(searchText) ||
-        donation.donor.toLowerCase().includes(searchText) ||
-        donation.location.toLowerCase().includes(searchText);
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
 
-      const matchesType =
-        foodType === "All Food Types" ||
-        donation.type === foodType;
+    return () => clearTimeout(timer);
+  }, [search]);
 
-      const matchesLocation =
-        location === "All Locations" ||
-        donation.location === location;
+  const query = useBrowseDonationsQuery({
+    page,
+    limit: PAGE_LIMIT,
+    search: debouncedSearch || undefined,
+    food_category: foodType === "All Food Types" ? undefined : foodType,
+    city: location === "All Locations" ? undefined : location,
+  });
+  const donations = useMemo(() => {
+    return (query.currentData?.donations || []).map((donation) => ({
+      ...donation,
+      id: donation.id,
+      name: donation.title,
 
-      return matchesSearch && matchesType && matchesLocation;
-    });
-  }, [search, foodType, location]);
+      donor:
+        donation.donor?.business_name ||
+        donation.donor?.name ||
+        "Unknown Donor",
 
+      servings: donation.available_quantity,
+      unit: donation.unit,
+
+      pickupDate: formatDate(donation.pickup_start_time),
+      pickupTime: formatTime(donation.pickup_end_time),
+
+      location: donation.city,
+      type: donation.food_category,
+
+      image:
+        donation.images?.find((image) => image.url)?.url || "",
+
+      images: donation.images || [],
+    }));
+  }, [query.currentData]);
+  const pagination = query.currentData?.pagination || { currentPage: page, limit: PAGE_LIMIT, totalRecords: 0, totalPages: 0 };
+  const loading = query.isFetching;
+  const hasLoaded = Boolean(query.data);
+  const error = query.error && (query.error.data?.message || "Unable to load donations. Please try again.");
+
+  // Food categories from fetched donations
+  const foodTypes = useMemo(() => {
+    const types = donations.map((donation) => donation.type).filter(Boolean);
+
+    if (foodType !== "All Food Types") {
+      types.push(foodType);
+    }
+
+    return [...new Set(types)];
+  }, [donations, foodType]);
+
+  // Locations from fetched donations
+  const locations = useMemo(() => {
+    const cities = donations
+      .map((donation) => donation.location)
+      .filter(Boolean);
+
+    if (location !== "All Locations") {
+      cities.push(location);
+    }
+
+    return [...new Set(cities)];
+  }, [donations, location]);
+
+  // Filter changes reset pagination
+  const handleFoodTypeChange = (value) => {
+    setFoodType(value);
+    setPage(1);
+  };
+
+  const handleLocationChange = (value) => {
+    setLocation(value);
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setFoodType("All Food Types");
+    setLocation("All Locations");
+    setPage(1);
+  };
+
+  // View donation modal
+  const handleViewDonation = (donation) => {
+    setViewDonation(donation);
+  };
+
+  const closeViewDonation = () => {
+    setViewDonation(null);
+  };
+
+  // Request pickup modal
   const openRequestModal = (donation) => {
     setSelectedDonation(donation);
     setServings("");
     setMessage("");
+    setRequestError("");
   };
 
   const closeRequestModal = () => {
+    if (submittingRequest) return;
+
     setSelectedDonation(null);
     setServings("");
     setMessage("");
+    setRequestError("");
   };
 
-  const handleSubmitRequest = (e) => {
+  // Submit pickup request
+  const handleSubmitRequest = async (e) => {
     e.preventDefault();
 
-    if (!selectedDonation) return;
+    if (!selectedDonation || submittingRequest) return;
 
     const quantity = Number(servings);
 
@@ -143,28 +211,48 @@ export default function BrowseDonations() {
       quantity < 1 ||
       quantity > selectedDonation.servings
     ) {
+      setRequestError(
+        "Please enter a valid quantity within the available amount."
+      );
       return;
     }
 
-    setRequested((prev) => ({
-      ...prev,
-      [selectedDonation.id]: {
-        servings: quantity,
-        message: message.trim(),
-        status: "PENDING",
-      },
-    }));
+    try {
+      setSubmittingRequest(true);
+      setRequestError("");
 
-    closeRequestModal();
+      const response = await donationService.createPickupRequest({
+        donation_id: selectedDonation.id,
+        quantity,
+        message: message.trim() || undefined,
+      });
+
+      if (!response?.success) {
+        throw new Error(
+          response?.message || "Unable to submit pickup request."
+        );
+      }
+
+
+      setSelectedDonation(null);
+      setServings("");
+      setMessage("");
+      setRequestError("");
+
+    } catch (err) {
+      console.error("Pickup request error:", err);
+
+      setRequestError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to submit pickup request. Please try again."
+      );
+    } finally {
+      setSubmittingRequest(false);
+    }
   };
 
-  const handleCancelRequest = (donationId) => {
-    setRequested((prev) => {
-      const updated = { ...prev };
-      delete updated[donationId];
-      return updated;
-    });
-  };
+  if (loading && !hasLoaded) return <Loader text="Loading donations..." />;
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -196,25 +284,34 @@ export default function BrowseDonations() {
           />
         </div>
 
+        {/* Food Category */}
         <select
           value={foodType}
-          onChange={(e) => setFoodType(e.target.value)}
+          onChange={(e) => handleFoodTypeChange(e.target.value)}
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
         >
-          <option>All Food Types</option>
-          <option>Cooked Food</option>
-          <option>Raw Food</option>
-          <option>Packaged Food</option>
+          <option value="All Food Types">All Food Types</option>
+
+          {foodTypes.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
         </select>
 
+        {/* Location */}
         <select
           value={location}
-          onChange={(e) => setLocation(e.target.value)}
+          onChange={(e) => handleLocationChange(e.target.value)}
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
         >
-          <option>All Locations</option>
-          <option>Bangalore</option>
-          <option>Mysore</option>
+          <option value="All Locations">All Locations</option>
+
+          {locations.map((city) => (
+            <option key={city} value={city}>
+              {city}
+            </option>
+          ))}
         </select>
       </section>
 
@@ -226,7 +323,7 @@ export default function BrowseDonations() {
           </h2>
 
           <p className="mt-1 text-sm text-gray-500">
-            {filteredDonations.length} donations found
+            {pagination.totalRecords} donations found
           </p>
         </div>
 
@@ -236,121 +333,200 @@ export default function BrowseDonations() {
         </span>
       </section>
 
-      {/* Donation Cards */}
-      {filteredDonations.length > 0 ? (
-        <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredDonations.map((donation) => {
-            const request = requested[donation.id];
+      {/* Loading */}
+      {loading && hasLoaded ? <Loader text="Loading donations..." /> : error ? (
+        /* Error */
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-12 text-center">
+          <p className="text-sm text-red-600">{error}</p>
 
-            return (
-              <article
-                key={donation.id}
-                className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="relative">
-                  <img
-                    src={donation.image}
-                    alt={donation.name}
-                    className="h-44 w-full rounded-xl object-cover"
-                  />
+          <button
+            type="button"
+            onClick={() => query.refetch()}
+            className="mt-4 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : donations.length > 0 ? (
+        <>
+          {/* Donation Cards */}
+          <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {donations.map((donation) => {
+              const request = donation.my_active_request;
 
-                  <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-green-700 shadow-sm">
-                    Available
-                  </span>
-                </div>
+              return (
+                <article
+                  key={donation.id}
+                  onClick={() => handleViewDonation(donation)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleViewDonation(donation);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className="cursor-pointer overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="relative">
+                    <img
+                      src={donation.image || FALLBACK_IMAGE}
+                      alt={donation.name}
+                      className="h-44 w-full rounded-xl object-cover"
+                    />
 
-                <div className="p-2">
-                  <div className="mb-3">
-                    <h3 className="flex items-center gap-2 text-base font-bold text-gray-900">
-                      <Utensils
-                        size={17}
-                        className="shrink-0 text-green-600"
-                      />
-                      {donation.name}
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                      {donation.type}
-                    </p>
+                    <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-green-700 shadow-sm">
+                      {donation.status === "PARTIALLY_RESERVED"
+                        ? "Partially Reserved"
+                        : "Available"}
+                    </span>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <UserIcon />
-                      <span>{donation.donor}</span>
-                    </div>
+                  <div className="p-2">
+                    <div className="mb-3">
+                      <h3 className="flex items-center gap-2 text-base font-bold text-gray-900">
+                        <Utensils
+                          size={17}
+                          className="shrink-0 text-green-600"
+                        />
+                        {donation.name}
+                      </h3>
 
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Users size={16} className="shrink-0 text-gray-400" />
-                      <span>{donation.servings} servings</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <CalendarDays
-                        size={16}
-                        className="shrink-0 text-gray-400"
-                      />
-                      <span>{donation.pickupDate}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Clock3
-                        size={16}
-                        className="shrink-0 text-gray-400"
-                      />
-                      <span>Pickup before {donation.pickupTime}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <MapPin
-                        size={16}
-                        className="shrink-0 text-gray-400"
-                      />
-                      <span>{donation.location}</span>
-                    </div>
-                  </div>
-
-                  {request && (
-                    <div className="mt-4 rounded-lg bg-green-50 p-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-green-700">
-                        <CheckCircle2 size={16} />
-                        Request Pending
-                      </div>
-
-                      <p className="mt-1 text-xs text-green-700">
-                        You requested {request.servings} servings.
+                      <p className="mt-1 text-sm text-gray-500">
+                        {donation.type}
                       </p>
                     </div>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      request
-                        ? handleCancelRequest(donation.id)
-                        : openRequestModal(donation)
-                    }
-                    className={`mt-5 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition ${
-                      request
-                        ? "border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
-                        : "bg-green-600 text-white hover:bg-green-700"
-                    }`}
-                  >
-                    {request ? (
-                      <>
-                        <X size={17} />
-                        Cancel Request
-                      </>
-                    ) : (
-                      "Request Pickup"
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <UserIcon />
+                        <span>{donation.donor}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <Users
+                          size={16}
+                          className="shrink-0 text-gray-400"
+                        />
+                        <span>
+                          {donation.servings}{" "}
+                          {donation.unit || "servings"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <CalendarDays
+                          size={16}
+                          className="shrink-0 text-gray-400"
+                        />
+                        <span>{donation.pickupDate}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <Clock3
+                          size={16}
+                          className="shrink-0 text-gray-400"
+                        />
+                        <span>Pickup before {donation.pickupTime}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <MapPin
+                          size={16}
+                          className="shrink-0 text-gray-400"
+                        />
+                        <span>{donation.location}</span>
+                      </div>
+                    </div>
+
+                    {/* Request Status */}
+                    {request && (
+                      <div className="mt-4 rounded-lg bg-green-50 p-3">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-green-700">
+                          <CheckCircle2 size={16} />
+                          Request Submitted
+                        </div>
+
+                        <p className="mt-1 text-xs text-green-700">
+                          You requested {request.quantity}{" "}
+                          {donation.unit || "servings"}.
+                        </p>
+
+                        <p className="mt-1 text-xs text-green-700">
+                          Status: {request.status}
+                        </p>
+                      </div>
                     )}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </section>
+
+                    {/* Request Pickup */}
+                    <button
+                      type="button"
+                      disabled={Boolean(request)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+
+                        if (!request) {
+                          openRequestModal(donation);
+                        }
+                      }}
+                      className={`mt-5 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition ${
+                        request
+                          ? "cursor-not-allowed bg-green-50 text-green-700"
+                          : "bg-green-600 text-white hover:bg-green-700"
+                      }`}
+                    >
+                      {request ? (
+                        <>
+                          <CheckCircle2 size={17} />
+                          Request Submitted
+                        </>
+                      ) : (
+                        "Request Pickup"
+                      )}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+              <p className="text-sm text-gray-500">
+                Page {pagination.currentPage} of {pagination.totalPages}
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                  className="flex items-center gap-1 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={17} />
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() =>
+                    setPage((prev) =>
+                      Math.min(pagination.totalPages, prev + 1)
+                    )
+                  }
+                  className="flex items-center gap-1 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       ) : (
+        /* Empty State */
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-16 text-center">
           <Search size={38} className="mx-auto text-gray-300" />
 
@@ -364,17 +540,19 @@ export default function BrowseDonations() {
 
           <button
             type="button"
-            onClick={() => {
-              setSearch("");
-              setFoodType("All Food Types");
-              setLocation("All Locations");
-            }}
+            onClick={clearFilters}
             className="mt-4 text-sm font-semibold text-green-700 hover:text-green-800"
           >
             Clear Filters
           </button>
         </div>
       )}
+
+      {/* View Donation Modal */}
+      <ViewDonationModal
+        donation={viewDonation}
+        onClose={closeViewDonation}
+      />
 
       {/* Request Pickup Modal */}
       {selectedDonation && (
@@ -392,6 +570,7 @@ export default function BrowseDonations() {
                 <h2 className="text-lg font-bold text-gray-900">
                   Request Food Pickup
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Send a pickup request to the donor
                 </p>
@@ -399,19 +578,23 @@ export default function BrowseDonations() {
 
               <button
                 type="button"
+                disabled={submittingRequest}
                 onClick={closeRequestModal}
-                className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
+                className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmitRequest} className="p-5 sm:p-6">
+            <form
+              onSubmit={handleSubmitRequest}
+              className="p-5 sm:p-6"
+            >
               {/* Donation Info */}
               <div className="mb-5 flex items-center gap-4 rounded-xl bg-green-50 p-3">
                 <img
-                  src={selectedDonation.image}
+                  src={selectedDonation.image || FALLBACK_IMAGE}
                   alt={selectedDonation.name}
                   className="h-16 w-16 rounded-lg object-cover"
                 />
@@ -426,18 +609,19 @@ export default function BrowseDonations() {
                   </p>
 
                   <p className="mt-1 text-xs font-medium text-green-700">
-                    {selectedDonation.servings} servings available
+                    {selectedDonation.servings}{" "}
+                    {selectedDonation.unit || "servings"} available
                   </p>
                 </div>
               </div>
 
-              {/* Servings Input */}
+              {/* Quantity */}
               <div className="mb-5">
                 <label
                   htmlFor="servings"
                   className="mb-2 block text-sm font-semibold text-gray-700"
                 >
-                  How many servings do you need?
+                  How much food do you need?
                 </label>
 
                 <input
@@ -448,16 +632,17 @@ export default function BrowseDonations() {
                   required
                   value={servings}
                   onChange={(e) => setServings(e.target.value)}
-                  placeholder="Enter number of servings"
+                  placeholder="Enter quantity"
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
                 />
 
                 <p className="mt-2 text-xs text-gray-400">
-                  Maximum: {selectedDonation.servings} servings
+                  Maximum: {selectedDonation.servings}{" "}
+                  {selectedDonation.unit || "servings"}
                 </p>
               </div>
 
-              {/* Message Input */}
+              {/* Message */}
               <div className="mb-6">
                 <label
                   htmlFor="donorMessage"
@@ -465,6 +650,7 @@ export default function BrowseDonations() {
                 >
                   <MessageSquare size={16} />
                   Message to donor
+
                   <span className="font-normal text-gray-400">
                     (Optional)
                   </span>
@@ -485,12 +671,20 @@ export default function BrowseDonations() {
                 </p>
               </div>
 
+              {/* API Error */}
+              {requestError && (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                  {requestError}
+                </div>
+              )}
+
               {/* Modal Actions */}
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"
+                  disabled={submittingRequest}
                   onClick={closeRequestModal}
-                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -498,13 +692,17 @@ export default function BrowseDonations() {
                 <button
                   type="submit"
                   disabled={
+                    submittingRequest ||
                     !servings ||
+                    !Number.isInteger(Number(servings)) ||
                     Number(servings) < 1 ||
                     Number(servings) > selectedDonation.servings
                   }
                   className="rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Send Pickup Request
+                  {submittingRequest
+                    ? "Submitting..."
+                    : "Send Pickup Request"}
                 </button>
               </div>
             </form>

@@ -1,21 +1,47 @@
-import React from "react";
-import { MapPin, Phone } from "lucide-react";
 
-export default function ContactInformation({ profile, onChange }) {
+import { MapPin } from "lucide-react";
+
+export default function ContactInformation({
+  profile,
+  onChange,
+  role,
+}) {
+  const normalizedRole = role?.toUpperCase();
+
+  const fields = [
+    {
+      name: "address",
+      label: "Address",
+      placeholder: "Enter street address",
+    },
+    {
+      name: "city",
+      label: "City",
+      placeholder: "Enter city",
+    },
+
+    ...(normalizedRole !== "VOLUNTEER"
+      ? [
+          {
+            name: "state",
+            label: "State",
+            placeholder: "Enter state",
+          },
+          {
+            name: "pincode",
+            label: "PIN Code",
+            placeholder: "Enter PIN code",
+          },
+        ]
+      : []),
+  ];
+
   const handleChange = (e) => {
     onChange({
       ...profile,
       [e.target.name]: e.target.value,
     });
   };
-
-  const fields = [
-    { name: "phone", label: "Phone Number", placeholder: "Enter phone number" },
-    { name: "address", label: "Address", placeholder: "Enter street address" },
-    { name: "city", label: "City", placeholder: "Enter city" },
-    { name: "state", label: "State", placeholder: "Enter state" },
-    { name: "pincode", label: "PIN Code", placeholder: "Enter PIN code" },
-  ];
 
   return (
     <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -28,6 +54,7 @@ export default function ContactInformation({ profile, onChange }) {
           <h2 className="font-semibold text-gray-800">
             Contact Information
           </h2>
+
           <p className="text-xs text-gray-500">
             Update your contact and address details
           </p>

@@ -1,4 +1,3 @@
-import React from "react";
 import { UserRound } from "lucide-react";
 
 export default function PersonalInformation({ profile, onChange }) {

@@ -1,154 +1,130 @@
-
-import React, { useMemo, useState } from "react";
+import { useDistributionHistoryQuery } from "../../features/donations/donationsApi";
+import { useEffect, useState } from "react";
 import {
   History,
   Users,
   Package,
   Search,
   MapPin,
-  CalendarDays,
   CheckCircle,
   Eye,
   X,
   Utensils,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
-const distributionData = [
-  {
-    id: 1,
-    food: "Veg Biryani",
-    donor: "AIT Hostel Mess",
-    collected: 40,
-    distributed: 40,
-    peopleServed: 40,
-    location: "Bangalore",
-    distributionDate: "06 Nov 2026",
-    distributionTime: "02:30 PM",
-    status: "Completed",
-    notes: "Distributed meals to people near the bus stand.",
-  },
-  {
-    id: 2,
-    food: "Idli & Sambar",
-    donor: "City Restaurant",
-    collected: 30,
-    distributed: 15,
-    peopleServed: 15,
-    location: "Bangalore",
-    distributionDate: "05 Nov 2026",
-    distributionTime: "12:00 PM",
-    status: "Partially Distributed",
-    notes: "15 meals distributed. Remaining food was handled safely.",
-  },
-  {
-    id: 3,
-    food: "Packed Lunch Boxes",
-    donor: "Food Corner",
-    collected: 25,
-    distributed: 25,
-    peopleServed: 25,
-    location: "Bangalore",
-    distributionDate: "03 Nov 2026",
-    distributionTime: "01:30 PM",
-    status: "Completed",
-    notes: "Distributed lunch boxes to families in need.",
-  },
-  {
-    id: 4,
-    food: "Poori & Masala",
-    donor: "Sri Krishna Hotel",
-    collected: 35,
-    distributed: 10,
-    peopleServed: 10,
-    location: "Bangalore",
-    distributionDate: "02 Nov 2026",
-    distributionTime: "10:30 AM",
-    status: "Partially Distributed",
-    notes: "10 meals distributed in the local community.",
-  },
-  {
-    id: 5,
-    food: "Chapati & Curry",
-    donor: "Event Catering",
-    collected: 50,
-    distributed: 50,
-    peopleServed: 50,
-    location: "Mysore",
-    distributionDate: "01 Nov 2026",
-    distributionTime: "03:00 PM",
-    status: "Completed",
-    notes: "All collected meals were distributed successfully.",
-  },
-];
-
 const statusStyles = {
-  Completed: "bg-green-100 text-green-700",
-  "Partially Distributed": "bg-yellow-100 text-yellow-700",
+  DISTRIBUTED: "bg-green-100 text-green-700",
+  PARTIALLY_DISTRIBUTED: "bg-yellow-100 text-yellow-700",
+  NOT_DISTRIBUTED: "bg-gray-100 text-gray-700",
+};
+
+const statusLabels = {
+  DISTRIBUTED: "Completed",
+  PARTIALLY_DISTRIBUTED: "Partially Distributed",
+  NOT_DISTRIBUTED: "Not Distributed",
+};
+
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (date) => {
+  if (!date) return "—";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
 export default function DistributionHistory() {
-  const [records] = useState(distributionData);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [selectedRecord, setSelectedRecord] = useState(null);
 
-  const totalServings = records.reduce(
-    (sum, item) => sum + item.distributed,
-    0
-  );
 
-  const totalPeople = records.reduce(
-    (sum, item) => sum + item.peopleServed,
-    0
-  );
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 400);
 
-  const completedRecords = records.filter(
-    (item) => item.status === "Completed"
-  ).length;
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((record) => {
-      const matchesSearch = [
-        record.food,
-        record.donor,
-        record.location,
-      ].some((value) =>
-        value.toLowerCase().includes(search.toLowerCase())
-      );
-
-      const matchesFilter =
-        filter === "All" || record.status === filter;
-
-      return matchesSearch && matchesFilter;
-    });
-  }, [records, search, filter]);
+  const query = useDistributionHistoryQuery({
+    page,
+    limit,
+    search: debouncedSearch,
+    status: filter === "All" ? undefined : filter,
+  });
+  const records = query.currentData?.records || [];
+  const pagination = query.currentData?.pagination || { currentPage: page, limit, totalRecords: 0, totalPages: 0 };
+  const summary = query.currentData?.summary || { totalRecords: 0, totalServings: 0, totalPeople: 0, completedRecords: 0 };
+  const loading = query.isFetching;
+  const error = query.error && (query.error.data?.message || "Unable to load distribution history.");
 
   const stats = [
-    {
-      title: "Distribution Records",
-      value: records.length,
-      icon: History,
-      color: "bg-blue-100 text-blue-600",
-    },
-    {
-      title: "Servings Distributed",
-      value: totalServings,
-      icon: Package,
-      color: "bg-green-100 text-green-600",
-    },
-    {
-      title: "People Served",
-      value: totalPeople,
-      icon: Users,
-      color: "bg-purple-100 text-purple-600",
-    },
-    {
-      title: "Completed Distributions",
-      value: completedRecords,
-      icon: CheckCircle,
-      color: "bg-orange-100 text-orange-600",
-    },
-  ];
+      {
+        title: "Distribution Records",
+        value: summary.totalRecords,
+        icon: History,
+        color: "bg-blue-100 text-blue-600",
+      },
+      {
+        title: "Servings Distributed",
+        value: summary.totalServings,
+        icon: Package,
+        color: "bg-green-100 text-green-600",
+      },
+      {
+        title: "People Served (Recorded)",
+        value: summary.totalPeople,
+        icon: Users,
+        color: "bg-purple-100 text-purple-600",
+      },
+      {
+        title: "Completed Distributions",
+        value: summary.completedRecords,
+        icon: CheckCircle,
+        color: "bg-orange-100 text-orange-600",
+      },
+    ];
+
+  const handleFilterChange = (value) => {
+    setFilter(value);
+    setPage(1);
+  };
+
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setPage(1);
+  };
+
+  const handlePageChange = setPage;
+  const handleLimitChange = (e) => {
+    setLimit(Number(e.target.value));
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -157,6 +133,7 @@ export default function DistributionHistory() {
         <h1 className="text-2xl font-bold text-gray-800">
           Distribution History
         </h1>
+
         <p className="mt-1 text-sm text-gray-500">
           Track your completed food distributions and the impact you've made.
         </p>
@@ -175,8 +152,9 @@ export default function DistributionHistory() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-500">{stat.title}</p>
+
                   <h2 className="mt-2 text-3xl font-bold text-gray-800">
-                    {stat.value}
+                    {stat.value.toLocaleString("en-IN")}
                   </h2>
                 </div>
 
@@ -193,16 +171,17 @@ export default function DistributionHistory() {
       <div className="rounded-xl bg-green-600 p-6 text-white">
         <div className="flex items-center gap-4">
           <div className="rounded-xl bg-white/20 p-3">
-            <HeartIcon />
+            <Utensils size={25} />
           </div>
 
           <div>
             <h2 className="text-xl font-semibold">
               Your contribution matters!
             </h2>
+
             <p className="mt-1 text-sm text-green-100">
-              You've helped serve {totalPeople} people through food distribution.
-              Keep making a difference.
+              You've recorded {summary.totalPeople.toLocaleString("en-IN")} people
+              served through food distribution. Keep making a difference.
             </p>
           </div>
         </div>
@@ -216,10 +195,11 @@ export default function DistributionHistory() {
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
+
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Search food, donor or location..."
               className="w-full rounded-lg border border-gray-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-green-500"
             />
@@ -227,20 +207,27 @@ export default function DistributionHistory() {
 
           <div className="flex flex-wrap gap-2">
             {[
-              "All",
-              "Completed",
-              "Partially Distributed",
+              { label: "All", value: "All" },
+              { label: "Completed", value: "DISTRIBUTED" },
+              {
+                label: "Partially Distributed",
+                value: "PARTIALLY_DISTRIBUTED",
+              },
+              {
+                label: "Not Distributed",
+                value: "NOT_DISTRIBUTED",
+              },
             ].map((item) => (
               <button
-                key={item}
-                onClick={() => setFilter(item)}
+                key={item.value}
+                onClick={() => handleFilterChange(item.value)}
                 className={`rounded-lg px-3 py-2 text-xs font-medium transition ${
-                  filter === item
+                  filter === item.value
                     ? "bg-green-600 text-white"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
-                {item}
+                {item.label}
               </button>
             ))}
           </div>
@@ -253,13 +240,14 @@ export default function DistributionHistory() {
           <h2 className="font-semibold text-gray-800">
             Distribution Records
           </h2>
+
           <p className="mt-1 text-xs text-gray-500">
             A record of your food distribution activities
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
+          <table className="w-full min-w-[950px] text-left">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
                 <th className="px-5 py-4 font-medium">Food Details</th>
@@ -272,72 +260,158 @@ export default function DistributionHistory() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredRecords.map((record) => (
-                <tr key={record.id} className="hover:bg-gray-50">
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-gray-800">
-                      {record.food}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {record.donor}
-                    </p>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
-                      <MapPin size={12} />
-                      {record.location}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4 text-sm font-medium text-gray-700">
-                    {record.distributed} / {record.collected}
-                  </td>
-
-                  <td className="px-5 py-4 text-sm text-gray-700">
-                    {record.peopleServed}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <p className="text-sm text-gray-700">
-                      {record.distributionDate}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {record.distributionTime}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${statusStyles[record.status]}`}
-                    >
-                      {record.status}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      onClick={() => setSelectedRecord(record)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-green-500 hover:text-green-600"
-                    >
-                      <Eye size={15} />
-                      View
-                    </button>
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="p-10 text-center text-gray-500">
+                    Loading distribution records...
                   </td>
                 </tr>
-              ))}
+              ) : error ? (
+                <tr>
+                  <td colSpan="6" className="p-10 text-center text-red-500">
+                    {error}
+                  </td>
+                </tr>
+              ) : records.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="p-10 text-center">
+                    <History
+                      className="mx-auto text-gray-300"
+                      size={40}
+                    />
+
+                    <p className="mt-3 font-medium text-gray-700">
+                      No distribution records found
+                    </p>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                      Try changing your search or filter.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                records.map((record) => (
+                  <tr key={record.id} className="hover:bg-gray-50">
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-gray-800">
+                        {record.food}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-500">
+                        {record.donor}
+                      </p>
+
+                      <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
+                        <MapPin size={12} />
+                        {record.location}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4 text-sm font-medium text-gray-700">
+                      {record.distributed} / {record.collected}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm text-gray-700">
+                      {record.peopleServed ?? "Not recorded"}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <p className="text-sm text-gray-700">
+                        {formatDate(record.distributionDate)}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-400">
+                        {formatTime(record.distributionDate)}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${
+                          statusStyles[record.status] ||
+                          "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {statusLabels[record.status] || record.status}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        onClick={() => setSelectedRecord(record)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-green-500 hover:text-green-600"
+                      >
+                        <Eye size={15} />
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
-
-          {filteredRecords.length === 0 && (
-            <div className="p-10 text-center">
-              <History className="mx-auto text-gray-300" size={40} />
-              <p className="mt-3 font-medium text-gray-700">
-                No distribution records found
-              </p>
-              <p className="mt-1 text-sm text-gray-500">
-                Try changing your search or filter.
-              </p>
-            </div>
-          )}
         </div>
+
+        {/* Pagination */}
+        {!loading && !error && records.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <span>Rows per page:</span>
+
+              <select
+                value={pagination.limit}
+                onChange={handleLimitChange}
+                className="rounded-lg border border-gray-200 px-2 py-1.5 outline-none focus:border-green-500"
+              >
+                {[10, 20, 50].map((limit) => (
+                  <option key={limit} value={limit}>
+                    {limit}
+                  </option>
+                ))}
+              </select>
+
+              <span>
+                {pagination.totalRecords === 0
+                  ? "0 records"
+                  : `${(pagination.currentPage - 1) * pagination.limit + 1}–${Math.min(
+                      pagination.currentPage * pagination.limit,
+                      pagination.totalRecords
+                    )} of ${pagination.totalRecords}`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                disabled={pagination.currentPage <= 1}
+                onClick={() =>
+                  handlePageChange(pagination.currentPage - 1)
+                }
+                className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Previous page"
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              <span className="text-sm text-gray-600">
+                Page {pagination.currentPage} of{" "}
+                {Math.max(pagination.totalPages, 1)}
+              </span>
+
+              <button
+                disabled={
+                  pagination.currentPage >= pagination.totalPages
+                }
+                onClick={() =>
+                  handlePageChange(pagination.currentPage + 1)
+                }
+                className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Next page"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* View Details Modal */}
@@ -349,6 +423,7 @@ export default function DistributionHistory() {
                 <h2 className="text-lg font-semibold text-gray-800">
                   Distribution Details
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   {selectedRecord.food}
                 </p>
@@ -365,36 +440,58 @@ export default function DistributionHistory() {
 
             <div className="mt-5 grid grid-cols-2 gap-4">
               <Detail label="Donor" value={selectedRecord.donor} />
-              <Detail label="Location" value={selectedRecord.location} />
+
+              <Detail
+                label="Location"
+                value={selectedRecord.location}
+              />
+
               <Detail
                 label="Collected Servings"
                 value={selectedRecord.collected}
               />
+
               <Detail
                 label="Distributed Servings"
                 value={selectedRecord.distributed}
               />
+
               <Detail
                 label="People Served"
-                value={selectedRecord.peopleServed}
+                value={selectedRecord.peopleServed ?? "Not recorded"}
               />
+
               <Detail
                 label="Distribution Date"
-                value={selectedRecord.distributionDate}
+                value={formatDate(selectedRecord.distributionDate)}
               />
+
               <Detail
                 label="Distribution Time"
-                value={selectedRecord.distributionTime}
+                value={formatTime(selectedRecord.distributionDate)}
               />
-              <Detail label="Status" value={selectedRecord.status} />
+
+              <Detail
+                label="Recorded By"
+                value={selectedRecord.recordedBy}
+              />
+
+              <Detail
+                label="Status"
+                value={
+                  statusLabels[selectedRecord.status] ||
+                  selectedRecord.status
+                }
+              />
             </div>
 
             <div className="mt-5 rounded-lg bg-gray-50 p-4">
               <p className="text-sm font-medium text-gray-700">
                 Distribution Notes
               </p>
+
               <p className="mt-2 text-sm leading-6 text-gray-500">
-                {selectedRecord.notes}
+                {selectedRecord.notes || "No notes added."}
               </p>
             </div>
 
@@ -415,13 +512,10 @@ function Detail({ label, value }) {
   return (
     <div>
       <p className="text-xs text-gray-400">{label}</p>
+
       <p className="mt-1 break-words text-sm font-medium text-gray-800">
-        {value}
+        {value ?? "—"}
       </p>
     </div>
   );
-}
-
-function HeartIcon() {
-  return <Utensils size={25} />;
 }
