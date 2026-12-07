@@ -90,22 +90,16 @@ function DonorDashboard() {
             title: "Total Donations",
             value: totalDonations,
             icon: Package,
-            color: "text-green-600",
-            bg: "bg-green-50",
         },
         {
             title: "Picked Up",
             value: pickedUp,
             icon: PackageCheck,
-            color: "text-green-600",
-            bg: "bg-green-50",
         },
         {
             title: "Pending Requests",
             value: pendingRequests,
             icon: HandHeart,
-            color: "text-orange-500",
-            bg: "bg-orange-50",
         },
     ];
 
@@ -124,22 +118,22 @@ function DonorDashboard() {
 
             {error && <p role="alert" className="mb-4 text-red-700">{error.data?.message || "Unable to load the donor dashboard."}</p>}
             {/* Welcome Section */}
-            <section className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <section className="kb-dashboard-banner mb-7">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-[28px]">
+                    <h1>
                         Donor Dashboard
                     </h1>
 
-                    <p className="mt-2 text-base font-medium text-gray-600">
-                        Welcome back 👋
+                    <p>
+                        Manage your food donations and pickup requests.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="kb-dashboard-actions">
                     <button
                         onClick={fetchDashboardData}
                         disabled={loading}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                        className="kb-button"
                     >
                         <RefreshCw
                             size={17}
@@ -150,7 +144,7 @@ function DonorDashboard() {
 
                     <Link
                         to="/donor/create"
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+                        className="kb-button kb-button-ink"
                     >
                         <Plus size={19} strokeWidth={2.5} />
                         Add Donation
@@ -159,27 +153,18 @@ function DonorDashboard() {
             </section>
 
             {/* Statistics */}
-            <section className="mb-7 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <section className="kb-dashboard-stats mb-7">
                 {stats.map((stat) => {
                     const Icon = stat.icon;
 
                     return (
                         <div
                             key={stat.title}
-                            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+                            className="kb-stat"
                         >
-                            <div className="flex items-center gap-3">
-                                <div
-                                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.bg}`}
-                                >
-                                    <Icon
-                                        size={21}
-                                        className={stat.color}
-                                    />
-                                </div>
-                            </div>
+                            <div className="kb-stat-icon"><Icon size={21} aria-hidden="true" /></div>
 
-                            <h2 className="mt-3 text-3xl font-bold text-gray-900">
+                            <h2 className="kb-stat-value mt-3">
                                 {stat.value}
                             </h2>
 
@@ -209,7 +194,7 @@ function DonorDashboard() {
                         to="/donor/donations"
                         className="text-sm font-semibold text-green-700 hover:text-green-800"
                     >
-                        View All →
+                        View all
                     </Link>
                 </div>
 
@@ -247,6 +232,8 @@ function DonorDashboard() {
                                 {/* Food Image */}
                                 <img
                                     src={getDonationImage(donation)}
+                                    loading="lazy"
+                                    decoding="async"
                                     alt={donation.title}
                                     className="h-28 w-full rounded-xl object-cover sm:h-[100px] sm:w-44"
                                 />
@@ -294,7 +281,7 @@ function DonorDashboard() {
                         to="/donor/donations"
                         className="text-sm font-semibold text-green-700 hover:text-green-800"
                     >
-                        View All Donations →
+                        View all
                     </Link>
                 </div>
             </section>

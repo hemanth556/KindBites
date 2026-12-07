@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useMyRequestsQuery } from "../../features/donations/donationsApi";
 
 import { useState } from "react";
@@ -544,13 +545,13 @@ const Pickup = () => {
       </div>
 
       {/* Details Modal */}
-      {selectedRequest && (
+      <ModalPresence>{selectedRequest && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={() => setSelectedRequest(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+            className="kb-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             {(() => {
@@ -750,7 +751,7 @@ const Pickup = () => {
             })()}
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 };

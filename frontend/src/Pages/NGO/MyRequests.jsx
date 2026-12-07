@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useMyRequestsQuery } from "../../features/donations/donationsApi";
 
 import { useEffect, useState } from "react";
@@ -531,15 +532,15 @@ export default function MyRequests() {
       )}
 
       {/* Cancellation Confirmation Modal */}
-      {selectedRequest && (
+      <ModalPresence>{selectedRequest && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onClick={() => {
             if (!cancelling) setSelectedRequest(null);
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+            className="kb-modal-panel w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -595,7 +596,7 @@ export default function MyRequests() {
             </div>
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

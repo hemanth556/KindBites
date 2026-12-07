@@ -1,11 +1,10 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { User, Mail, Phone } from "lucide-react";
+import { ArrowRight, User, Mail, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 
-import logo from "../assets/kindbites-logo.png";
+import AuthLayout from "../Components/Auth/AuthLayout";
 
 import FormInput from "../Components/Common/FormInput";
 import RoleSelector from "../Components/Auth/RoleSelector";
@@ -63,6 +62,7 @@ export default function RegisterPage() {
   // Registration
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (registerLoading) return;
 
     // Password validation
     if (formData.password !== formData.confirmPassword) {
@@ -89,8 +89,8 @@ export default function RegisterPage() {
       role: selectedRole,
       profile: Object.fromEntries(
         Object.entries(profile).map(([key, value]) => [
-          key,
-          typeof value === "string" ? value.trim() : value,
+  key,
+  typeof value === "string" ? value.trim() : value,
         ])
       ),
     };
@@ -114,143 +114,37 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7faf7] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-3xl">
+    <AuthLayout action="register" title="Create your account." description="Choose how you want to take part in local food rescue.">
+      <form onSubmit={handleSubmit}>
+        <RoleSelector selectedRole={selectedRole} onRoleChange={handleRoleChange} />
 
-        {/* Logo */}
-        <div className="flex justify-center mb-6">
-          <Link to="/">
-            <img
-              src={logo}
-              alt="KindBites"
-              className="h-16 w-auto object-contain"
-            />
-          </Link>
+        <h2 className="mb-4 text-lg font-bold">Account details</h2>
+        <div className="auth-fields">
+          <FormInput label="Full name" name="name" autoComplete="name" value={formData.name}
+            onChange={handleChange} placeholder="Enter your full name" icon={User} required />
+          <FormInput label="Email address" name="email" type="email" autoComplete="email" value={formData.email}
+            onChange={handleChange} placeholder="you@example.com" icon={Mail} required />
+          <FormInput label="Phone number" name="phone" type="tel" autoComplete="tel" value={formData.phone}
+            onChange={handleChange} placeholder="Enter your phone number" icon={Phone} required />
         </div>
 
-        {/* Heading */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Create Your Account
-          </h1>
+        <RoleProfileFields selectedRole={selectedRole} profile={profile} onChange={handleProfileChange} />
 
-          <p className="mt-2 text-gray-500">
-            Join KindBites and help reduce food waste
-          </p>
+        <h2 className="mb-4 text-lg font-bold">Security details</h2>
+        <div className="auth-fields">
+          <PasswordField label="Password" name="password" value={formData.password}
+            onChange={handleChange} placeholder="Create a password" />
+          <PasswordField label="Confirm password" name="confirmPassword" value={formData.confirmPassword}
+            onChange={handleChange} placeholder="Confirm your password" />
         </div>
 
-        {/* Registration Card */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg sm:p-9">
+        <button type="submit" disabled={registerLoading} className="kb-button kb-button-primary auth-submit">
+          {registerLoading
+            ? <><Loader size="sm" text="" inline /> Creating account?</>
+            : <>Create account <ArrowRight size={19} aria-hidden="true" /></>}
+        </button>
+      </form>
 
-          <form onSubmit={handleSubmit}>
-
-            {/* Role Selector */}
-            <RoleSelector
-              selectedRole={selectedRole}
-              onRoleChange={handleRoleChange}
-            />
-
-            {/* Account Details */}
-            <h2 className="mb-4 text-sm font-semibold text-gray-800">
-              Account Details
-            </h2>
-
-            <FormInput
-              label="Full Name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Enter your full name"
-              icon={User}
-              required
-            />
-
-            <FormInput
-              label="Email Address"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter your email"
-              icon={Mail}
-              required
-            />
-
-            <FormInput
-              label="Phone Number"
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="Enter your phone number"
-              icon={Phone}
-              required
-            />
-
-            {/* Role-specific Details */}
-            <RoleProfileFields
-              selectedRole={selectedRole}
-              profile={profile}
-              onChange={handleProfileChange}
-            />
-
-            {/* Password */}
-            <h2 className="mb-4 mt-2 text-sm font-semibold text-gray-800">
-              Security Details
-            </h2>
-
-            <PasswordField
-              label="Password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Create a password"
-            />
-
-            <PasswordField
-              label="Confirm Password"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              placeholder="Confirm your password"
-            />
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={registerLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 py-3.5 font-semibold text-white shadow-md transition hover:bg-green-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {registerLoading ? (
-                <>
-                  <Loader size="sm" text="" inline />
-                  Creating Account...
-                </>
-              ) : (
-                "Create Account"
-              )}
-            </button>
-
-          </form>
-
-          {/* Login Link */}
-          <div className="mt-7 text-center text-sm text-gray-600">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-bold text-green-700 underline underline-offset-2 hover:text-green-800"
-            >
-              Login
-            </Link>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <p className="mt-6 text-center text-xs text-gray-400">
-          © 2026 KindBites. Share Food, Spread Kindness.
-        </p>
-
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

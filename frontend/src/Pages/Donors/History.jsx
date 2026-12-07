@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import Pagination from "../../Components/Common/Pagination";
 import { useMyDonationsQuery } from "../../features/donations/donationsApi";
 
@@ -85,11 +86,11 @@ function DonationDetailsModal({ donation, onClose }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="kb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             onClick={onClose}
         >
             <div
-                className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+                className="kb-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="sticky top-0 flex items-center justify-between border-b bg-white px-6 py-4">
@@ -524,10 +525,9 @@ function History() {
 
             <Pagination page={page} totalPages={currentData?.pagination?.totalPages} onPage={setPage} loading={loading} />
 
-            <DonationDetailsModal
-                donation={selectedDonation}
-                onClose={() => setSelectedDonation(null)}
-            />
+            <ModalPresence>{selectedDonation && (
+                <DonationDetailsModal donation={selectedDonation} onClose={() => setSelectedDonation(null)} />
+            )}</ModalPresence>
         </div>
     );
 }

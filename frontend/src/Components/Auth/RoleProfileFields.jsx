@@ -144,7 +144,7 @@ export default function RoleProfileFields({
 
   return (
     <div>
-      <h2 className="mb-4 text-sm font-semibold text-gray-800">
+      <h2 className="mb-4 text-lg font-bold">
         {selectedRole === "DONOR"
           ? "Business Details"
           : selectedRole === "NGO"
@@ -152,7 +152,7 @@ export default function RoleProfileFields({
             : "Volunteer Details"}
       </h2>
 
-      <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+      <div className="auth-fields">
         {fields[selectedRole].map((field) => (
           <FormInput
             key={field.name}

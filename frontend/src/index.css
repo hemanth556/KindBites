@@ -1,1 +1,52 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+@import "./premium.css";
+@import "./motion.css";
+
+@font-face {
+  font-family: "Manrope";
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@theme {
+  --color-gray-50: #f7f6f2;
+  --color-gray-100: #eeede6;
+  --color-gray-200: #e3e0d6;
+  --color-gray-300: #c6c3b8;
+  --color-gray-400: #72776b;
+  --color-gray-500: #62695d;
+  --color-gray-600: #535d51;
+  --color-gray-700: #3b473e;
+  --color-gray-800: #26382e;
+  --color-gray-900: #192d22;
+  --color-green-50: #eef3ec;
+  --color-green-100: #e0eade;
+  --color-green-200: #c5d7c2;
+  --color-green-300: #a9c0a8;
+  --color-green-500: #577962;
+  --color-green-600: #365e49;
+  --color-green-700: #294b39;
+  --color-green-800: #203f30;
+  --color-green-900: #173629;
+  --color-green-950: #132c21;
+  --radius-xl: .75rem;
+  --radius-2xl: 1rem;
+}

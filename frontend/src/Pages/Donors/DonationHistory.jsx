@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import Pagination from "../../Components/Common/Pagination";
 import { useDonorRequestsQuery } from "../../features/donations/donationsApi";
 import { useState } from "react";
@@ -625,12 +626,12 @@ function DonationHistory() {
       {/* Existing View Donation Modal */}
       <Pagination page={page} totalPages={query.currentData?.pagination?.totalPages} onPage={setPage} loading={loading} />
 
-      {viewDonation && (
+      <ModalPresence>{viewDonation && (
         <ViewDonationModal
           donation={viewDonation}
           onClose={closeViewDonation}
         />
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

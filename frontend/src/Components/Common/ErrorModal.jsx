@@ -1,3 +1,4 @@
+import ModalPresence from "./ModalPresence";
 import { AlertCircle, X, RefreshCw } from "lucide-react";
 
 export default function ErrorModal({
@@ -8,11 +9,10 @@ export default function ErrorModal({
   onClose,
   retryLoading = false,
 }) {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-      <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+    <ModalPresence>{isOpen && (
+    <div className="kb-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+      <div className="kb-modal-panel relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
 
         {/* Close button */}
         <button
@@ -64,5 +64,6 @@ export default function ErrorModal({
         </div>
       </div>
     </div>
+    )}</ModalPresence>
   );
 }

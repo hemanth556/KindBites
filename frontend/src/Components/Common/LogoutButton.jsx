@@ -1,3 +1,4 @@
+import ModalPresence from "./ModalPresence";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -37,15 +38,15 @@ export default function LogoutButton() {
       <button
         type="button"
         onClick={() => setConfirmOpen(true)}
-        className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50"
       >
         <LogOut size={18} />
         Logout
       </button>
 
-      {confirmOpen && (
+      <ModalPresence>{confirmOpen && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !loading) {
@@ -54,7 +55,7 @@ export default function LogoutButton() {
           }}
         >
           <section
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="kb-modal-panel w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="logout-title"
@@ -94,7 +95,7 @@ export default function LogoutButton() {
             </div>
           </section>
         </div>
-      )}
+      )}</ModalPresence>
     </>
   );
 }

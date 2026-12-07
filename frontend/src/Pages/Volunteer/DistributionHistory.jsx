@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useDistributionHistoryQuery } from "../../features/donations/donationsApi";
 import { useEffect, useState } from "react";
 import {
@@ -415,9 +416,9 @@ export default function DistributionHistory() {
       </div>
 
       {/* View Details Modal */}
-      {selectedRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <ModalPresence>{selectedRecord && (
+        <div className="kb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="kb-modal-panel w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between border-b border-gray-100 pb-4">
               <div>
                 <h2 className="text-lg font-semibold text-gray-800">
@@ -503,7 +504,7 @@ export default function DistributionHistory() {
             </button>
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

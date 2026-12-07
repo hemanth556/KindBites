@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useBrowseDonationsQuery } from "../../features/donations/donationsApi";
 
 import { useEffect, useMemo, useState } from "react";
@@ -366,7 +367,7 @@ export default function BrowseDonations() {
                   }}
                   role="button"
                   tabIndex={0}
-                  className="cursor-pointer overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                  className="cursor-pointer overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
                 >
                   <div className="relative">
                     <img
@@ -549,19 +550,18 @@ export default function BrowseDonations() {
       )}
 
       {/* View Donation Modal */}
-      <ViewDonationModal
-        donation={viewDonation}
-        onClose={closeViewDonation}
-      />
+      <ModalPresence>{viewDonation && (
+        <ViewDonationModal donation={viewDonation} onClose={closeViewDonation} />
+      )}</ModalPresence>
 
       {/* Request Pickup Modal */}
-      {selectedDonation && (
+      <ModalPresence>{selectedDonation && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onClick={closeRequestModal}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="kb-modal-panel w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -708,7 +708,7 @@ export default function BrowseDonations() {
             </form>
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

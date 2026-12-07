@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useMyDonationsQuery } from "../../features/donations/donationsApi";
 
 import { useState } from "react";
@@ -705,15 +706,15 @@ function MyDonations() {
       </div>
 
       {/* View Modal */}
-      {activeModal === "view" && selectedDonation && (
+      <ModalPresence>{activeModal === "view" && selectedDonation && (
         <ViewDonationModal
           donation={selectedDonation}
           onClose={handleCloseModal}
         />
-      )}
+      )}</ModalPresence>
 
       {/* Edit Modal */}
-      {activeModal === "edit" && selectedDonation && (
+      <ModalPresence>{activeModal === "edit" && selectedDonation && (
         <EditDonationModal
           key={selectedDonation.id}
           donation={selectedDonation}
@@ -721,16 +722,16 @@ function MyDonations() {
           onSave={handleSaveDonation}
           isSaving={actionLoading}
         />
-      )}
+      )}</ModalPresence>
 
       {/* Cancel Confirmation */}
-      {deleteTarget && (
+      <ModalPresence>{deleteTarget && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
           onClick={handleCancelDelete}
         >
           <div
-            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            className="kb-modal-panel w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
@@ -777,7 +778,7 @@ function MyDonations() {
             </div>
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

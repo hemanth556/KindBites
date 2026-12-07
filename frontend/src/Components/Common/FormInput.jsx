@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export default function FormInput({
     label,
     name,
@@ -6,15 +8,17 @@ export default function FormInput({
     placeholder,
     icon: Icon,
     type = "text",
+    autoComplete,
     required = false,
     options,
 }) {
+    const id = useId();
     const inputClass =
         "w-full rounded-xl border border-gray-300 bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100";
 
     return (
         <div className="mb-5">
-            <label className="mb-2 block text-sm font-semibold text-gray-800">
+            <label htmlFor={id} className="mb-2 block text-sm font-semibold text-gray-800">
                 {label} {required && <span className="text-red-500">*</span>}
             </label>
 
@@ -22,12 +26,15 @@ export default function FormInput({
                 {Icon && (
                     <Icon
                         size={19}
+                        aria-hidden="true"
                         className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
                     />
                 )}
 
                 {options ? (
                     <select
+                        id={id}
+                        autoComplete={autoComplete}
                         name={name}
                         value={value}
                         onChange={onChange}
@@ -44,6 +51,8 @@ export default function FormInput({
                     </select>
                 ) : type === "textarea" ? (
                     <textarea
+                        id={id}
+                        autoComplete={autoComplete}
                         name={name}
                         value={value}
                         onChange={onChange}
@@ -55,6 +64,8 @@ export default function FormInput({
                 ) : (
                     <input
                         type={type}
+                        id={id}
+                        autoComplete={autoComplete}
                         name={name}
                         value={value}
                         onChange={onChange}

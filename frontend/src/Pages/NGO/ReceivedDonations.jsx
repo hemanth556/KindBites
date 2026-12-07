@@ -1,3 +1,4 @@
+import ModalPresence from "../../Components/Common/ModalPresence";
 import { useReceivedDonationsQuery, usePickupDistributionHistoryQuery } from "../../features/donations/donationsApi";
 
 import { useEffect, useState } from "react";
@@ -606,13 +607,13 @@ export default function ReceivedDonations() {
       )}
 
       {/* Update Distribution Modal */}
-      {selectedDonation && (
+      <ModalPresence>{selectedDonation && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onClick={closeDistributionModal}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+            className="kb-modal-panel w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between">
@@ -761,16 +762,16 @@ export default function ReceivedDonations() {
             </form>
           </div>
         </div>
-      )}
+      )}</ModalPresence>
 
       {/* Distribution History Modal */}
-      {historyDonation && (
+      <ModalPresence>{historyDonation && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4"
+          className="kb-modal-backdrop fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4"
           onClick={() => setHistoryDonation(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+            className="kb-modal-panel max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between">
@@ -887,7 +888,7 @@ export default function ReceivedDonations() {
             )}
           </div>
         </div>
-      )}
+      )}</ModalPresence>
     </div>
   );
 }

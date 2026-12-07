@@ -1,4 +1,4 @@
-import { Utensils, Building2, Bike } from "lucide-react";
+import { Utensils, Building2, Bike, Check } from "lucide-react";
 
 const roles = [
   {
@@ -21,14 +21,12 @@ const roles = [
   },
 ];
 
-export default function RoleSelector({ selectedRole, onRoleChange }) {
+export default function RoleSelector({ selectedRole, onRoleChange, label = "Register as" }) {
   return (
-    <div className="mb-7">
-      <h2 className="mb-3 text-sm font-semibold text-gray-800">
-        Register As
-      </h2>
+    <fieldset className="mb-7">
+      <legend className="mb-3 text-sm font-semibold">{label}</legend>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="auth-roles">
         {roles.map((role) => {
           const Icon = role.icon;
           const isSelected = selectedRole === role.id;
@@ -38,26 +36,17 @@ export default function RoleSelector({ selectedRole, onRoleChange }) {
               key={role.id}
               type="button"
               onClick={() => onRoleChange(role.id)}
-              className={`flex flex-col items-center rounded-xl border-2 px-3 py-5 text-center transition ${
-                isSelected
-                  ? "border-green-600 bg-green-50 text-green-800"
-                  : "border-gray-200 text-gray-600 hover:border-green-300"
-              }`}
+              aria-pressed={isSelected}
+              className="auth-role"
             >
-              <Icon
-                size={25}
-                className={isSelected ? "text-green-700" : "text-gray-500"}
-              />
-
-              <span className="mt-2 font-bold">{role.title}</span>
-
-              <span className="mt-1 text-xs text-gray-500">
-                {role.subtitle}
-              </span>
+              <Icon size={22} aria-hidden="true" />
+              <span>{role.title}</span>
+              <small>{role.subtitle}</small>
+              {isSelected && <Check className="auth-role-check" size={15} aria-hidden="true" />}
             </button>
           );
         })}
       </div>
-    </div>
+    </fieldset>
   );
 }
