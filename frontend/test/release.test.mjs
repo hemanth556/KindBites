@@ -1,5 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 test("donation dates keep the donor's selected local time when sent to the API", () => {
@@ -30,24 +31,16 @@ test("donation dates keep the donor's selected local time when sent to the API",
 });
 
 test("Vercel uses an HTTPS API rewrite ahead of SPA routes", () => {
-  const script = `
-    import assert from "node:assert/strict";
-    import { config } from "./vercel.js";
-    assert.equal(config.framework, "vite");
-    assert.deepEqual(config.rewrites[0], {
-      source: "/api/:path*",
-      destination: "https://api.example.test/api/:path*",
-    });
-    assert.equal(config.rewrites[1].destination, "/index.html");
-    const appRoute = new RegExp("^" + config.rewrites[1].source + "$");
-    assert.ok(appRoute.test("/ngo/dashboard"));
-    for (const path of ["/api/user/me", "/assets/index.js", "/favicon.svg", "/robots.txt"]) {
-      assert.ok(!appRoute.test(path), path);
-    }
-  `;
-  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
-    env: { ...process.env, KINDBITES_API_ORIGIN: "https://api.example.test/" },
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, result.stderr);
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.equal(config.framework, "vite");
+  assert.equal(config.rewrites[0].source, "/api/:path*");
+  const apiDestination = new URL(config.rewrites[0].destination);
+  assert.equal(apiDestination.protocol, "https:");
+  assert.equal(apiDestination.pathname, "/api/:path*");
+  assert.equal(config.rewrites[1].destination, "/index.html");
+  const appRoute = new RegExp("^" + config.rewrites[1].source + "$");
+  assert.ok(appRoute.test("/ngo/dashboard"));
+  for (const path of ["/api/user/me", "/assets/index.js", "/favicon.svg", "/robots.txt"]) {
+    assert.ok(!appRoute.test(path), path);
+  }
 });
