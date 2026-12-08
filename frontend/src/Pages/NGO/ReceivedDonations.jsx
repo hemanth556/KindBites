@@ -10,7 +10,6 @@ import {
   Users,
   Package,
   CheckCircle2,
-  Truck,
   Utensils,
   X,
   HandHeart,
@@ -28,15 +27,15 @@ import donationService from "../../services/donationService";
 const statusConfig = {
   NOT_DISTRIBUTED: {
     label: "Not Distributed",
-    className: "bg-amber-50 text-amber-700",
+    className: "kb-distribution-badge-waiting",
   },
   PARTIALLY_DISTRIBUTED: {
     label: "Partially Distributed",
-    className: "bg-blue-50 text-blue-700",
+    className: "kb-distribution-badge-active",
   },
   DISTRIBUTED: {
     label: "Distributed",
-    className: "bg-green-50 text-green-700",
+    className: "kb-distribution-badge-done",
   },
 };
 
@@ -123,7 +122,7 @@ export default function ReceivedDonations() {
     remainingServings: 0,
     completedDonations: 0,
   };
-  const loading = query.isFetching;
+  const loading = query.isFetching && !query.currentData;
   const error = query.error && (query.error.data?.message || "Unable to load received donations.");
   const fetchReceivedDonations = query.refetch;
 
@@ -218,12 +217,6 @@ export default function ReceivedDonations() {
 
   const totalPages = pagination.totalPages || 0;
 
-  const overallProgress = summary.totalServings
-    ? Math.round(
-        (summary.totalDistributed / summary.totalServings) * 100
-      )
-    : 0;
-
   return (
     <div className="mx-auto max-w-[1500px]">
       {/* Page Heading */}
@@ -238,65 +231,40 @@ export default function ReceivedDonations() {
       </section>
 
       {/* Statistics */}
-      <section className="mb-7 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <section className="kb-dashboard-stats kb-distribution-stats mb-7">
         <StatCard
           title="Total Donations"
           value={summary.totalDonations}
           icon={Package}
-          color="bg-green-50 text-green-600"
         />
 
         <StatCard
           title="Total Servings"
           value={summary.totalServings}
           icon={Utensils}
-          color="bg-blue-50 text-blue-600"
         />
 
         <StatCard
           title="Servings Distributed"
           value={summary.totalDistributed}
           icon={HandHeart}
-          color="bg-purple-50 text-purple-600"
         />
 
         <StatCard
           title="Completed Donations"
           value={summary.completedDonations}
           icon={CheckCircle2}
-          color="bg-amber-50 text-amber-600"
         />
       </section>
 
       {/* Overall Distribution Progress */}
-      <section className="mb-7 rounded-2xl border border-gray-200 bg-white p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-bold text-gray-900">
-              Overall Distribution Progress
-            </h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Servings distributed from all your collected donations
-            </p>
-          </div>
-
-          <span className="text-lg font-bold text-green-700">
-            {overallProgress}%
-          </span>
-        </div>
-
-        <div className="h-3 overflow-hidden rounded-full bg-gray-100">
-          <div
-            className="h-full rounded-full bg-green-600 transition-all"
-            style={{ width: `${overallProgress}%` }}
-          />
-        </div>
-
-        <div className="mt-3 flex justify-between text-xs text-gray-500">
-          <span>{summary.totalDistributed} distributed</span>
-          <span>{summary.remainingServings} remaining</span>
-        </div>
+      <section className="kb-card kb-distribution-overview mb-7">
+        <DistributionProgress
+          summary
+          distributed={summary.totalDistributed}
+          total={summary.totalServings}
+          remaining={summary.remainingServings}
+        />
       </section>
 
       {/* Search and Sorting */}
@@ -425,24 +393,20 @@ export default function ReceivedDonations() {
                 donation.servings - donation.distributed
             );
 
-            const progress = donation.servings
-              ? (donation.distributed / donation.servings) * 100
-              : 0;
-
             return (
               <article
                 key={donation.id}
-                className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5"
+                className="kb-card kb-received-card"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 flex-1">
-                    <div className="mb-3 flex flex-wrap items-center gap-3">
-                      <h2 className="text-lg font-bold text-gray-900">
+                    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <h2 className="kb-received-title">
                         {donation.food}
                       </h2>
 
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${config.className}`}
+                        className={`kb-distribution-badge ${config.className}`}
                       >
                         {config.label}
                       </span>
@@ -455,7 +419,7 @@ export default function ReceivedDonations() {
                       </span>
                     </p>
 
-                    <div className="grid grid-cols-1 gap-3 text-sm text-gray-600 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid max-w-2xl grid-cols-1 gap-3 text-sm text-gray-600 sm:grid-cols-2">
                       <InfoItem
                         icon={Users}
                         label={`${donation.servings} servings received`}
@@ -476,45 +440,24 @@ export default function ReceivedDonations() {
                         label={donation.location}
                       />
 
-                      <InfoItem
-                        icon={Truck}
-                        label={`${remaining} servings remaining`}
-                      />
                     </div>
 
                     {/* Distribution Progress */}
-                    <div className="mt-5 max-w-xl">
-                      <div className="mb-2 flex justify-between text-xs">
-                        <span className="font-medium text-gray-600">
-                          Distribution Progress
-                        </span>
-
-                        <span className="font-semibold text-green-700">
-                          {Math.round(progress)}%
-                        </span>
-                      </div>
-
-                      <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                        <div
-                          className="h-full rounded-full bg-green-600 transition-all"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-
-                      <p className="mt-2 text-xs text-gray-400">
-                        {donation.distributed} of {donation.servings} servings
-                        distributed
-                      </p>
-                    </div>
+                    <DistributionProgress
+                      foodName={donation.food}
+                      distributed={donation.distributed}
+                      total={donation.servings}
+                      remaining={remaining}
+                    />
                   </div>
 
                   {/* Actions */}
-                  <div className="flex shrink-0 flex-col gap-2 lg:w-48">
+                  <div className="flex shrink-0 flex-col gap-2 lg:w-52">
                     {remaining > 0 ? (
                       <button
                         type="button"
                         onClick={() => openDistributionModal(donation)}
-                        className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
+                        className="kb-button kb-button-primary"
                       >
                         <TrendingUp size={17} />
                         Update Distribution
@@ -529,7 +472,7 @@ export default function ReceivedDonations() {
                     <button
                       type="button"
                       onClick={() => openDistributionHistory(donation)}
-                      className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                      className="kb-button"
                     >
                       <History size={17} />
                       View History
@@ -893,22 +836,52 @@ export default function ReceivedDonations() {
   );
 }
 
-function StatCard({ title, value, icon: Icon, color }) {
+function DistributionProgress({ distributed, total, remaining, foodName, summary = false }) {
+  const fraction = total > 0 ? Math.min(1, Math.max(0, distributed / total)) : 0;
+  const percentage = Math.min(fraction === 1 ? 100 : 99, Math.round(fraction * 100));
+  const label = summary ? "Overall distribution progress" : "Distribution progress";
+  const Heading = summary ? "h2" : "span";
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="kb-distribution-progress">
+      <div className="kb-progress-header">
+        <Heading>{label}</Heading>
+        <span className="kb-progress-percent" aria-hidden="true">{percentage}%</span>
+      </div>
+      <div
+        className="kb-progress-track"
+        role="progressbar"
+        aria-label={foodName ? label + " for " + foodName : label}
+        aria-valuenow={percentage}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className="kb-progress-fill" style={{ "--progress": fraction }} />
+      </div>
+      <div className="kb-progress-counts">
+        <span><strong>{distributed} of {total}</strong> servings distributed</span>
+        <span><strong>{remaining}</strong> remaining</span>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ title, value, icon: Icon }) {
+  return (
+    <div className="kb-stat">
       <div className="flex items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium text-gray-500 sm:text-sm">
             {title}
           </p>
 
-          <h3 className="mt-2 text-2xl font-bold text-gray-900">
+          <p className="kb-stat-value mt-2 wrap-anywhere">
             {value}
-          </h3>
+          </p>
         </div>
 
-        <div className={`rounded-xl p-3 ${color}`}>
-          <Icon size={21} />
+        <div className="kb-stat-icon">
+          <Icon size={20} aria-hidden="true" />
         </div>
       </div>
     </div>

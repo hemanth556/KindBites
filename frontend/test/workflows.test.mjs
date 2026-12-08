@@ -4,7 +4,7 @@ import { AxiosError } from "axios";
 import { store } from "../src/app/store.js";
 import api from "../src/api/axios.js";
 import { clearAuth, getMe, loginUser, registerUser, updateAuthUser } from "../src/features/auth/authSlice.js";
-import { destinationFor } from "../src/features/auth/roles.js";
+import { defaultRoleFor, destinationFor } from "../src/features/auth/roles.js";
 import { donationsApi } from "../src/features/donations/donationsApi.js";
 import donationService from "../src/services/donationService.js";
 import authService from "../src/services/authService.js";
@@ -91,6 +91,15 @@ test("role navigation preserves only the authenticated role's deep links", () =>
   assert.equal(destinationFor("NGO", { pathname: "/ngo-other" }), "/ngo/dashboard");
   assert.equal(destinationFor("DONOR", { pathname: "//external.example" }), "/donor/dashboard");
   assert.equal(destinationFor("UNKNOWN"), "/login");
+});
+
+test("signup role hints resolve to a supported role and keep deep link defaults", () => {
+  assert.equal(defaultRoleFor(undefined, "donor"), "DONOR");
+  assert.equal(defaultRoleFor(undefined, "ngo"), "NGO");
+  assert.equal(defaultRoleFor(undefined, "volunteer"), "VOLUNTEER");
+  assert.equal(defaultRoleFor(undefined, "unsupported"), "DONOR");
+  assert.equal(defaultRoleFor("/volunteer/join", "unsupported"), "VOLUNTEER");
+  assert.equal(defaultRoleFor("/ngo/pickup", "volunteer"), "VOLUNTEER");
 });
 
 test("authenticated API requests going from active to 401 clear the private query cache", async (t) => {

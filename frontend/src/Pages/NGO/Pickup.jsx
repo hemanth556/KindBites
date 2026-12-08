@@ -1,4 +1,5 @@
 import ModalPresence from "../../Components/Common/ModalPresence";
+import VolunteerAssignmentPanel from "./VolunteerAssignmentPanel";
 import { useMyRequestsQuery } from "../../features/donations/donationsApi";
 
 import { useState } from "react";
@@ -122,7 +123,7 @@ const getStatusDetails = (status) => {
   );
 };
 
-const Pickup = () => {
+const Pickup = ({ allowAssignments = false }) => {
   const [activeFilter, setActiveFilter] = useState("APPROVED");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -612,6 +613,10 @@ const Pickup = () => {
                         </p>
                       </div>
                     </div>
+
+                    {allowAssignments && (
+                      <VolunteerAssignmentPanel key={selectedRequest.id} pickupId={selectedRequest.id} />
+                    )}
 
                     <div className="grid grid-cols-1 gap-4 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
                       <div className="flex items-start gap-3">

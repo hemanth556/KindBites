@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
+import { defaultRoleFor } from "../features/auth/roles";
 import { ArrowRight, User, Mail, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -15,13 +17,20 @@ import Loader from "../Components/Common/Loader";
 import { registerUser } from "../features/auth/authSlice";
 
 export default function RegisterPage() {
+  const location = useLocation();
+  const requestedRole = new URLSearchParams(location.search).get("role");
+  const initialRole = defaultRoleFor(location.state?.from?.pathname, requestedRole);
+  return <RegistrationForm key={initialRole} initialRole={initialRole} />;
+}
+
+function RegistrationForm({ initialRole }) {
   const dispatch = useDispatch();
 
   const { registerLoading } = useSelector(
     (state) => state.auth
   );
 
-  const [selectedRole, setSelectedRole] = useState("DONOR");
+  const [selectedRole, setSelectedRole] = useState(initialRole);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -114,7 +123,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthLayout action="register" title="Create your account." description="Choose how you want to take part in local food rescue.">
+    <AuthLayout action="register" role={selectedRole} title="Create your account." description="Choose how you want to take part in local food rescue.">
       <form onSubmit={handleSubmit}>
         <RoleSelector selectedRole={selectedRole} onRoleChange={handleRoleChange} />
 

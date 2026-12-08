@@ -87,6 +87,7 @@ export default function RequesterDashboard({ role = "volunteer" }) {
   const recentActivity = currentData?.recentActivity || [];
   const name = user?.profile?.organization_name || user?.name;
   const basePath = "/" + role;
+  const volunteer = role === "volunteer";
 
   return (
     <div className="space-y-6">
@@ -171,19 +172,19 @@ export default function RequesterDashboard({ role = "volunteer" }) {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-semibold">
-              Find food to collect
+              {volunteer ? "Your assigned pickups" : "Find food to collect"}
             </h2>
 
             <p className="mt-1 text-sm text-green-100">
-              Browse available donations and request a pickup.
+              {volunteer ? "Review and respond to pickups assigned by an NGO." : "Browse available donations and request a pickup."}
             </p>
           </div>
 
           <Link
-            to={basePath + "/browse"}
+            to={basePath + (volunteer ? "/assignments" : "/browse")}
             className="kb-button"
           >
-            Browse Donations
+            {volunteer ? "My Assignments" : "Browse Donations"}
             <ArrowRight size={17} />
           </Link>
         </div>

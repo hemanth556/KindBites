@@ -1,5 +1,7 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
+import { defaultRoleFor } from "../features/auth/roles";
 import { ArrowRight, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import AuthLayout from "../Components/Auth/AuthLayout";
@@ -11,8 +13,11 @@ import { getMe, loginUser } from "../features/auth/authSlice";
 
 export default function LoginPage() {
   const dispatch = useDispatch();
+  const location = useLocation();
   const loading = useSelector((state) => state.auth.loginLoading);
-  const [selectedRole, setSelectedRole] = useState("DONOR");
+  const [selectedRole, setSelectedRole] = useState(() =>
+    defaultRoleFor(location.state?.from?.pathname, new URLSearchParams(location.search).get("role"))
+  );
   const [formData, setFormData] = useState({ email: "", password: "" });
 
   function handleChange(event) {
@@ -39,7 +44,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Welcome back." description="Sign in to your KindBites workspace.">
+    <AuthLayout role={selectedRole} title="Welcome back." description="Sign in to your KindBites workspace.">
       <form onSubmit={handleSubmit}>
         <RoleSelector label="Sign in as" selectedRole={selectedRole} onRoleChange={setSelectedRole} />
         <FormInput

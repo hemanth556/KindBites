@@ -15,6 +15,6 @@ export const config = {
   outputDirectory: "dist",
   rewrites: [
     { source: "/api/:path*", destination: upstream.origin + "/api/:path*" },
-    { source: "/((?!api/|assets/).*)", destination: "/index.html" },
+    { source: "/((?!api(?:/|$)|assets(?:/|$)|.*[.][^/]+$).*)", destination: "/index.html" },
   ],
 };

@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUpRight, Building2, Menu, Truck, Utensils, X } from "lucide-react";
 import Brand from "../Components/Common/Brand";
 import volunteers from "../assets/community-volunteers.webp";
+import volunteersSmall from "../assets/community-volunteers-720.webp";
 import hero from "../assets/produce-handoff-1100.webp";
+import heroMedium from "../assets/produce-handoff-800.webp";
 import heroSmall from "../assets/produce-handoff-600.webp";
 
 const sections = [
@@ -14,18 +16,21 @@ const sections = [
 
 const roles = [
   {
+    role: "donor",
     icon: Utensils,
     title: "Donate food",
     description: "List surplus food and set a pickup window that works for you.",
     label: "Register as a donor",
   },
   {
+    role: "ngo",
     icon: Building2,
     title: "Coordinate as an NGO",
     description: "Find local donations, request pickups, and record the meals you distribute.",
     label: "Join as an NGO",
   },
   {
+    role: "volunteer",
     icon: Truck,
     title: "Volunteer",
     description: "Collect donated food and help get it to people in your community.",
@@ -81,7 +86,7 @@ export default function LandingPage() {
           <div className="landing-hero-photo">
             <img
               src={hero}
-              srcSet={heroSmall + " 600w, " + hero + " 1100w"}
+              srcSet={heroSmall + " 600w, " + heroMedium + " 800w, " + hero + " 1100w"}
               sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1250px) 44vw, 530px"
               width="1100"
               height="1375"
@@ -98,20 +103,32 @@ export default function LandingPage() {
               <p>Find the role that fits how you want to help.</p>
             </div>
             <div className="landing-roles">
-              {roles.map(({ icon: Icon, title, description, label }) => (
-                <article key={title} className="landing-role">
-                  <span className="landing-role-icon" aria-hidden="true"><Icon size={24} /></span>
+              {roles.map(({ role, icon: Icon, title, description, label }) => (
+                <Link key={role} className="landing-role" to={"/register?role=" + role}>
+                  <span className="landing-role-icon" aria-hidden="true"><Icon size={26} /></span>
                   <h3>{title}</h3>
                   <p>{description}</p>
-                  <Link to="/register">{label} <ArrowUpRight size={19} aria-hidden="true" /></Link>
-                </article>
+                  <span className="landing-role-cta">
+                    <span>{label}</span>
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </span>
+                </Link>
               ))}
             </div>
           </div>
         </section>
 
         <section id="about" className="landing-wrap landing-about">
-          <img src={volunteers} width="850" height="567" alt="Volunteers unloading boxes of food" loading="lazy" decoding="async" />
+          <img
+            src={volunteers}
+            srcSet={volunteersSmall + " 720w, " + volunteers + " 850w"}
+            sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1220px) 44vw, 550px"
+            width="850"
+            height="567"
+            alt="Volunteers unloading boxes of food"
+            loading="lazy"
+            decoding="async"
+          />
           <div>
             <h2>From surplus to supper.</h2>
             <p>KindBites brings donors, NGOs, and volunteers into one place. Donors can track pickup requests, and collection teams can record what they distribute.</p>

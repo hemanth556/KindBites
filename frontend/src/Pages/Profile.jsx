@@ -153,6 +153,8 @@ export default function Profile({ role: roleProp = "VOLUNTEER" }) {
       <ProfileHeader
         profile={profile}
         role={role}
+        photoUrl={authUser?.profile_photo_url}
+        hasPhoto={authUser?.has_profile_photo}
       />
 
       <form onSubmit={handleSave} className="space-y-6">

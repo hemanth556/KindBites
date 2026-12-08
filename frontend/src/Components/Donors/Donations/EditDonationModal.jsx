@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatLocalDateTime } from "../../../features/donations/donationDates";
 import { X, UploadCloud, Trash2, ImagePlus } from "lucide-react";
+import DonationImage from "../../Common/DonationImage";
 
 const initialForm = {
   title: "",
@@ -40,7 +41,8 @@ function EditDonationModal({
       pickup_start_time: formatLocalDateTime(donation.pickup_start_time),
       pickup_end_time: formatLocalDateTime(donation.pickup_end_time),
   }));
-  const [existingImages, setExistingImages] = useState(() => donation.images || []);
+  const [originalImages] = useState(() => donation.images || []);
+  const [existingImages, setExistingImages] = useState(originalImages);
   const [newImages, setNewImages] = useState([]);
   const [error, setError] = useState("");
 
@@ -172,10 +174,11 @@ function EditDonationModal({
       return setError("Pickup must end before food expiry.");
     }
 
+    const retainedIds = new Set(existingImages.map(({ id }) => id));
     onSave?.({
       ...form,
       quantity: Number(form.quantity),
-      existingImages,
+      removedImageIds: originalImages.filter(({ id }) => !retainedIds.has(id)).map(({ id }) => id),
       newImages: newImages.map(({ file }) => file),
     });
   };
@@ -354,10 +357,10 @@ function EditDonationModal({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {existingImages.map((image) => (
                 <div key={image.id} className="relative">
-                  <img
+                  <DonationImage
                     src={image.url}
-                    alt="Donation"
-                    className="h-28 w-full rounded-lg object-cover"
+                    alt="Existing donation photo"
+                    className="h-28 w-full rounded-lg"
                   />
 
                   <button
@@ -377,10 +380,10 @@ function EditDonationModal({
                   key={image.url}
                   className="relative"
                 >
-                  <img
+                  <DonationImage
                     src={image.url}
-                    alt="New donation"
-                    className="h-28 w-full rounded-lg object-cover"
+                    alt="New donation photo"
+                    className="h-28 w-full rounded-lg"
                   />
 
                   <button

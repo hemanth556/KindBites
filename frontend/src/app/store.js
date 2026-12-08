@@ -30,7 +30,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use((response) => {
   const { config } = response;
   const path = config.url?.split("?")[0];
-  if (config.method !== "get" && /^\/?(?:donations|pickup-requests|distributions)(?:\/|$)/.test(path || "")) {
+  if (config.method !== "get" && !path?.endsWith("/assignment") && /^\/?(?:donations|pickup-requests|distributions)(?:\/|$)/.test(path || "")) {
     store.dispatch(donationsApi.util.invalidateTags(["Donations", "Requests", "Distributions"]));
   }
   return response;

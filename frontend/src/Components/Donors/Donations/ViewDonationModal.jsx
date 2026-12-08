@@ -1,5 +1,6 @@
 
 import { X, MapPin, Calendar, Clock } from "lucide-react";
+import DonationImage from "../../Common/DonationImage";
 
 const statusStyles = {
   AVAILABLE: "bg-green-100 text-green-700",
@@ -19,7 +20,7 @@ const formatDate = (value) => {
   });
 };
 
-function ViewDonationModal({ donation, onClose }) {
+function ViewDonationModal({ donation, onClose, photosLoading, photosError, retryPhotos }) {
   if (!donation) return null;
 
   const totalQuantity = Number(donation.quantity || 0);
@@ -63,17 +64,22 @@ function ViewDonationModal({ donation, onClose }) {
 
         <div className="space-y-6 p-5 sm:p-6">
           {/* Images */}
-          {donation.images?.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {donation.images.map((image, index) => (
-                <img
-                  key={image.id || image.path || index}
-                  src={image.url}
-                  alt={`${donation.title} ${index + 1}`}
-                  className="h-36 w-full rounded-xl object-cover"
-                />
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {(donation.images?.length ? donation.images : [{ id: "fallback" }]).map((image, index) => (
+              <DonationImage
+                key={image.id || image.path || index}
+                src={image.url}
+                alt={image.url ? `${donation.title}, photo ${index + 1}` : "Food photo unavailable"}
+                className="h-36 w-full rounded-xl"
+              />
+            ))}
+          </div>
+          {photosLoading && <p role="status" className="text-sm text-gray-600">Loading photos…</p>}
+          {photosError && (
+            <p role="alert" className="text-sm text-gray-600">
+              Unable to load the full gallery.{" "}
+              <button type="button" className="font-semibold text-green-700 underline" onClick={retryPhotos}>Try again</button>
+            </p>
           )}
 
           {/* Title and Status */}

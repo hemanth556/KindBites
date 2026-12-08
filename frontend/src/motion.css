@@ -80,11 +80,18 @@
   }
   .kb-rail-arrow { translate: -3px 2px; transition: opacity var(--motion-fast), translate var(--motion-fast) var(--motion-out); }
   .kb-rail-link:is(:hover, [aria-current="page"], :focus-visible) .kb-rail-arrow { translate: none; }
-  .landing-text-link svg, .landing-role a svg {
-    transition: translate var(--motion-fast) var(--motion-out);
+  .landing-text-link svg, .landing-role-cta svg {
+    transition: translate var(--motion-fast) var(--motion-out), background-color var(--motion-fast),
+      color var(--motion-fast), border-color var(--motion-fast);
   }
   .landing-text-link:is(:hover, :focus-visible) svg { translate: 0 2px; }
-  .landing-role a:is(:hover, :focus-visible) svg { translate: 2px -2px; }
+  .landing-role:is(:hover, :focus-visible) .landing-role-cta svg { translate: 2px -2px; }
+  .kb-progress-fill { transition: scale 540ms var(--motion-out); }
+  .kb-image-frame > img { transition: opacity var(--motion-fast) ease-out; }
+
+  @starting-style {
+    .kb-progress-fill { scale: 0 1; }
+  }
 
   .kb-content :is(input, textarea, select), .auth-card :is(input, textarea, select) {
     transition: border-color var(--motion-fast), box-shadow var(--motion-fast), background-color var(--motion-fast);

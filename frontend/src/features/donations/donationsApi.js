@@ -14,14 +14,20 @@ export const donationsApi = createApi({
   refetchOnMountOrArgChange: true,
   baseQuery: async (request, { signal }) => {
     try {
-      const response = await api.request({ ...request, signal });
-      return { data: response.data.data };
+      const { responseKey = "data", ...config } = request;
+      const response = await api.request({ ...config, signal });
+      return { data: response.data[responseKey] };
     } catch (error) {
       return { error: { status: error.response?.status || "NETWORK_ERROR", data: error.response?.data } };
     }
   },
   endpoints: (build) => ({
     myDonations: resource(build, "/donations/my", ["Donations"]),
+    donationDetails: build.query({
+      query: (id) => ({ url: "/donations/" + encodeURIComponent(id), responseKey: "donation" }),
+      providesTags: ["Donations"],
+      keepUnusedDataFor: 0,
+    }),
     browseDonations: resource(build, "/donations/browse", ["Donations"]),
     myRequests: resource(build, "/pickup-requests/my", ["Requests"]),
     donorRequests: resource(build, "/pickup-requests/donor", ["Requests"]),
@@ -37,6 +43,7 @@ export const donationsApi = createApi({
 
 export const {
   useMyDonationsQuery,
+  useDonationDetailsQuery,
   useBrowseDonationsQuery,
   useMyRequestsQuery,
   useDonorRequestsQuery,

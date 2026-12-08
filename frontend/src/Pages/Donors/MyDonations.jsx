@@ -1,7 +1,7 @@
 import ModalPresence from "../../Components/Common/ModalPresence";
-import { useMyDonationsQuery } from "../../features/donations/donationsApi";
+import { useDonationDetailsQuery, useMyDonationsQuery } from "../../features/donations/donationsApi";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -21,9 +21,11 @@ import {
 } from "lucide-react";
 
 import Loader from "../../Components/Common/Loader";
+import DonationImage from "../../Components/Common/DonationImage";
 import ViewDonationModal from "../../Components/Donors/Donations/ViewDonationModal";
 import EditDonationModal from "../../Components/Donors/Donations/EditDonationModal";
 import { serializeDonationDates } from "../../features/donations/donationDates";
+import { getDonationCover } from "../../features/donations/donationImages";
 import donationService from "../../services/donationService";
 
 const statusStyles = {
@@ -76,6 +78,7 @@ const formatDateTime = (date) => {
 
 function MyDonations() {
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("");
   const [page, setPage] = useState(1);
 
@@ -85,18 +88,29 @@ function MyDonations() {
   const [activeModal, setActiveModal] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  useEffect(() => {
+    if (search.trim() === submittedSearch) return;
+    const timer = setTimeout(() => {
+      setSubmittedSearch(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, submittedSearch]);
+
   const query = useMyDonationsQuery({
     page,
     limit: 10,
-    search,
+    search: submittedSearch,
+    images: "cover",
     status: activeFilter || undefined,
     sortBy: "created_at",
     sortOrder: "desc",
-  });
+  }, { refetchOnMountOrArgChange: 30 });
+  const details = useDonationDetailsQuery(selectedDonation?.id, { skip: !selectedDonation });
   const donations = query.currentData?.donations || [];
   const summaryData = query.currentData?.summary || {};
   const pagination = query.currentData?.pagination || { currentPage: page, totalPages: 1, totalRecords: 0 };
-  const loading = query.isFetching;
+  const loading = query.isFetching && !query.currentData;
   const hasLoaded = Boolean(query.data);
   const error = query.error && (query.error.data?.message || "Unable to load donations. Please try again.");
   const fetchDonations = query.refetch;
@@ -162,7 +176,8 @@ function MyDonations() {
 
   // Update donation
   const handleSaveDonation = async (updatedData) => {
-    if (!selectedDonation || actionLoading) return;
+    const donation = details.currentData;
+    if (!donation || actionLoading) return;
 
     try {
       setActionLoading(true);
@@ -195,18 +210,9 @@ function MyDonations() {
         }
       });
 
-      // Determine removed images
-      const remainingImageIds = (
-        updatedData.existingImages || []
-      ).map((image) => image.id);
-
-      const removedImageIds = (selectedDonation.images || [])
-        .filter((image) => !remainingImageIds.includes(image.id))
-        .map((image) => image.id);
-
       formData.append(
         "removeImageIds",
-        JSON.stringify(removedImageIds)
+        JSON.stringify(updatedData.removedImageIds)
       );
 
       // Add newly selected images
@@ -215,7 +221,7 @@ function MyDonations() {
       });
 
       await donationService.updateDonation(
-        selectedDonation.id,
+        donation.id,
         formData
       );
 
@@ -272,11 +278,6 @@ function MyDonations() {
 
   const handleFilterChange = (value) => {
     setActiveFilter(value);
-    setPage(1);
-  };
-
-  const handleSearchChange = (value) => {
-    setSearch(value);
     setPage(1);
   };
 
@@ -358,7 +359,7 @@ function MyDonations() {
             <input
               type="text"
               value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search donations..."
               className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
             />
@@ -383,7 +384,7 @@ function MyDonations() {
           ))}
         </div>
 
-{loading && hasLoaded && <Loader text="Loading donations..." />}
+        {loading && hasLoaded && <Loader text="Loading donations..." />}
 
         {/* Error */}
         {!loading && error && (
@@ -425,13 +426,9 @@ function MyDonations() {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={
-                              donation.images?.[0]?.url ||
-                              "https://placehold.co/100x100?text=Food"
-                            }
-                            alt={donation.title}
-                            className="h-12 w-14 rounded-lg object-cover"
+                          <DonationImage
+                            src={getDonationCover(donation)}
+                            className="h-12 w-14 rounded-lg"
                           />
 
                           <div>
@@ -551,13 +548,9 @@ function MyDonations() {
                   className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
                 >
                   <div className="flex items-start gap-3">
-                    <img
-                      src={
-                        donation.images?.[0]?.url ||
-                        "https://placehold.co/100x100?text=Food"
-                      }
-                      alt={donation.title}
-                      className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                    <DonationImage
+                      src={getDonationCover(donation)}
+                      className="h-16 w-16 rounded-lg"
                     />
 
                     <div className="min-w-0 flex-1">
@@ -708,21 +701,44 @@ function MyDonations() {
       {/* View Modal */}
       <ModalPresence>{activeModal === "view" && selectedDonation && (
         <ViewDonationModal
-          donation={selectedDonation}
+          donation={details.currentData ?? selectedDonation}
+          photosLoading={details.isFetching && !details.currentData}
+          photosError={details.isError && !details.currentData}
+          retryPhotos={details.refetch}
           onClose={handleCloseModal}
         />
       )}</ModalPresence>
 
       {/* Edit Modal */}
-      <ModalPresence>{activeModal === "edit" && selectedDonation && (
+      <ModalPresence>{activeModal === "edit" && selectedDonation && (details.currentData ? (
         <EditDonationModal
           key={selectedDonation.id}
-          donation={selectedDonation}
+          donation={details.currentData}
           onClose={handleCloseModal}
           onSave={handleSaveDonation}
           isSaving={actionLoading}
         />
-      )}</ModalPresence>
+      ) : (
+        <div className="kb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5" onClick={handleCloseModal}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit donation"
+            className="kb-modal-panel w-full max-w-sm rounded-xl bg-white p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {details.isError
+              ? <p role="alert" className="text-sm text-red-700">{details.error.data?.message || "Unable to load this donation."}</p>
+              : <Loader text="Loading donation details…" />}
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className="kb-button" onClick={handleCloseModal}>Close</button>
+              {details.isError && (
+                <button type="button" className="kb-button kb-button-primary" onClick={details.refetch}>Try again</button>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}</ModalPresence>
 
       {/* Cancel Confirmation */}
       <ModalPresence>{deleteTarget && (

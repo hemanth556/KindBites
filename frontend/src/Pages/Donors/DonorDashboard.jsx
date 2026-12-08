@@ -11,24 +11,8 @@ import {
 } from "lucide-react";
 
 import Loader from "../../Components/Common/Loader";
-
-const FALLBACK_IMAGE =
-    "https://images.unsplash.com/photo-1547592180-85f173990554?w=500&q=85";
-
-const getDonationImage = (donation) => {
-    const images = donation.images || donation.donation_images || [];
-
-    if (!images.length) return FALLBACK_IMAGE;
-
-    const firstImage = images[0];
-
-    return typeof firstImage === "string"
-        ? firstImage
-        : firstImage.url ||
-          firstImage.signedUrl ||
-          firstImage.image_url ||
-          FALLBACK_IMAGE;
-};
+import DonationImage from "../../Components/Common/DonationImage";
+import { getDonationCover } from "../../features/donations/donationImages";
 
 const getTimeAgo = (date) => {
     if (!date) return "Recently posted";
@@ -74,7 +58,7 @@ const statusLabels = {
 };
 
 function DonorDashboard() {
-    const donationsQuery = useMyDonationsQuery({ page: 1, limit: 3 });
+    const donationsQuery = useMyDonationsQuery({ page: 1, limit: 3, images: "cover" });
     const requestsQuery = useDonorRequestsQuery({ page: 1, limit: 1, status: "PENDING" });
     const donations = donationsQuery.currentData?.donations || [];
     const loading = donationsQuery.isFetching || requestsQuery.isFetching;
@@ -230,12 +214,9 @@ function DonorDashboard() {
                                 className="flex flex-col gap-4 px-5 py-5 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:px-6"
                             >
                                 {/* Food Image */}
-                                <img
-                                    src={getDonationImage(donation)}
-                                    loading="lazy"
-                                    decoding="async"
-                                    alt={donation.title}
-                                    className="h-28 w-full rounded-xl object-cover sm:h-[100px] sm:w-44"
+                                <DonationImage
+                                    src={getDonationCover(donation)}
+                                    className="h-28 w-full rounded-xl sm:h-[100px] sm:w-44"
                                 />
 
                                 {/* Donation Information */}

@@ -18,11 +18,10 @@ import {
 } from "lucide-react";
 
 import Loader from "../../Components/Common/Loader";
+import DonationImage from "../../Components/Common/DonationImage";
 import donationService from "../../services/donationService";
 import ViewDonationModal from "../../Components/Donors/Donations/ViewDonationModal";
-
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=85";
+import { getDonationCover } from "../../features/donations/donationImages";
 
 const PAGE_LIMIT = 9;
 
@@ -98,7 +97,7 @@ export default function BrowseDonations() {
     search: debouncedSearch || undefined,
     food_category: foodType === "All Food Types" ? undefined : foodType,
     city: location === "All Locations" ? undefined : location,
-  });
+  }, { refetchOnMountOrArgChange: 30 });
   const donations = useMemo(() => {
     return (query.currentData?.donations || []).map((donation) => ({
       ...donation,
@@ -119,14 +118,13 @@ export default function BrowseDonations() {
       location: donation.city,
       type: donation.food_category,
 
-      image:
-        donation.images?.find((image) => image.url)?.url || "",
+      image: getDonationCover(donation),
 
       images: donation.images || [],
     }));
   }, [query.currentData]);
   const pagination = query.currentData?.pagination || { currentPage: page, limit: PAGE_LIMIT, totalRecords: 0, totalPages: 0 };
-  const loading = query.isFetching;
+  const loading = query.isFetching && !query.currentData;
   const hasLoaded = Boolean(query.data);
   const error = query.error && (query.error.data?.message || "Unable to load donations. Please try again.");
 
@@ -370,10 +368,9 @@ export default function BrowseDonations() {
                   className="cursor-pointer overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
                 >
                   <div className="relative">
-                    <img
-                      src={donation.image || FALLBACK_IMAGE}
-                      alt={donation.name}
-                      className="h-44 w-full rounded-xl object-cover"
+                    <DonationImage
+                      src={donation.image}
+                      className="h-44 w-full rounded-xl"
                     />
 
                     <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-green-700 shadow-sm">
@@ -593,10 +590,9 @@ export default function BrowseDonations() {
             >
               {/* Donation Info */}
               <div className="mb-5 flex items-center gap-4 rounded-xl bg-green-50 p-3">
-                <img
-                  src={selectedDonation.image || FALLBACK_IMAGE}
-                  alt={selectedDonation.name}
-                  className="h-16 w-16 rounded-lg object-cover"
+                <DonationImage
+                  src={selectedDonation.image}
+                  className="h-16 w-16 rounded-lg"
                 />
 
                 <div className="min-w-0">

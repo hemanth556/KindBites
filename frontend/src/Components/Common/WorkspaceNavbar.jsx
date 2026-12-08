@@ -1,5 +1,6 @@
 ﻿import { Menu } from "lucide-react";
 import { useSelector } from "react-redux";
+import ProfileAvatar from "./ProfileAvatar";
 
 export default function WorkspaceNavbar({ title, onMenuClick, menuOpen, role, profileField }) {
   const user = useSelector((state) => state.auth.user);
@@ -26,7 +27,7 @@ export default function WorkspaceNavbar({ title, onMenuClick, menuOpen, role, pr
       </div>
       <div className="kb-topbar-account">
         <p className="kb-account-name">{displayName}</p>
-        <span className="kb-avatar" aria-hidden="true">{displayName.charAt(0).toUpperCase()}</span>
+        <ProfileAvatar name={displayName} src={user?.profile_photo_url} />
       </div>
     </header>
   );

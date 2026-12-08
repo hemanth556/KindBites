@@ -1,10 +1,15 @@
 import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Brand from "../Common/Brand";
 import photo from "../../assets/produce-handoff-600.webp";
 
-export default function AuthLayout({ title, description, action, children }) {
+export default function AuthLayout({ title, description, action, role, children }) {
+  const location = useLocation();
   const registering = action === "register";
+  const alternatePage = {
+    pathname: registering ? "/login" : "/register",
+    search: "?role=" + role.toLowerCase(),
+  };
 
   return (
     <main className="kb-auth">
@@ -29,7 +34,7 @@ export default function AuthLayout({ title, description, action, children }) {
           <div className="auth-card">{children}</div>
           <p className="auth-switch">
             {registering ? "Already have an account? " : "New to KindBites? "}
-            <Link to={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</Link>
+            <Link to={alternatePage} state={location.state}>{registering ? "Sign in" : "Create an account"}</Link>
           </p>
         </div>
       </div>

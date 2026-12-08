@@ -17,9 +17,8 @@ import {
     X,
 } from "lucide-react";
 import Loader from "../../Components/Common/Loader";
-
-const FALLBACK_IMAGE =
-    "https://images.unsplash.com/photo-1547592180-85f173990554?w=400";
+import DonationImage from "../../Components/Common/DonationImage";
+import { getDonationCover } from "../../features/donations/donationImages";
 
 const filters = [
     { label: "All", value: "ALL" },
@@ -67,18 +66,6 @@ const getRemainingQuantity = (donation) => {
     return Math.max(0, quantity - reserved - pickedUp);
 };
 
-const getDonationImage = (donation) => {
-    const images = donation.images || donation.donation_images || [];
-
-    if (!images.length) return FALLBACK_IMAGE;
-
-    const firstImage = images[0];
-
-    return typeof firstImage === "string"
-        ? firstImage
-        : firstImage.url || firstImage.signedUrl || firstImage.image_url || FALLBACK_IMAGE;
-};
-
 function DonationDetailsModal({ donation, onClose }) {
     if (!donation) return null;
 
@@ -107,10 +94,10 @@ function DonationDetailsModal({ donation, onClose }) {
                 </div>
 
                 <div className="space-y-5 p-6">
-                    <img
-                        src={getDonationImage(donation)}
+                    <DonationImage
+                        src={getDonationCover(donation)}
                         alt={donation.title}
-                        className="h-52 w-full rounded-xl object-cover"
+                        className="h-52 w-full rounded-xl"
                     />
 
                     <div>
@@ -197,6 +184,7 @@ function History() {
     const query = useMyDonationsQuery({
         page,
         limit: 10,
+        images: "cover",
         search: search.trim(),
         status: activeFilter === "ALL" ? undefined : activeFilter,
     });
@@ -365,10 +353,9 @@ function History() {
                                     <tr key={donation.id} className="transition hover:bg-gray-50">
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
-                                                <img
-                                                    src={getDonationImage(donation)}
-                                                    alt={donation.title}
-                                                    className="h-12 w-12 rounded-lg object-cover"
+                                                <DonationImage
+                                                    src={getDonationCover(donation)}
+                                                    className="h-12 w-12 rounded-lg"
                                                 />
                                                 <div className="min-w-0">
                                                     <p className="max-w-[180px] truncate text-sm font-semibold text-gray-800">
@@ -444,10 +431,9 @@ function History() {
                                 className="rounded-xl border border-gray-100 p-4"
                             >
                                 <div className="flex gap-3">
-                                    <img
-                                        src={getDonationImage(donation)}
-                                        alt={donation.title}
-                                        className="h-16 w-16 rounded-lg object-cover"
+                                    <DonationImage
+                                        src={getDonationCover(donation)}
+                                        className="h-16 w-16 rounded-lg"
                                     />
 
                                     <div className="min-w-0 flex-1">
